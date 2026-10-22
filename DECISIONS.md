@@ -2,12 +2,18 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
-## D-001 — Use Python 3.13.6 in a project-local `.venv` (2026-10-23, Proposed)
+## D-007 — Train on the MX230 with AMP; start at imgsz 512, batch 8 (2026-10-23, Proposed)
+Measured (docs/phase1_gpu_benchmark.md): GPU+AMP is ~2–3× faster than the CPU per training step; 512/8/AMP gave the best throughput (0.18 s/image, 676 MB VRAM). To be re-measured with real data before the full run.
+
+## D-008 — Ultralytics analytics disabled (2026-10-23, Implemented)
+Set `sync=False` in Ultralytics' user settings file for privacy. This file is user-level (`%APPDATA%\Ultralytics`), created by the install itself.
+
+## D-001 — Use Python 3.13.6 in a project-local `.venv` (2026-10-23, Approved)
 All required packages publish Python 3.13 Windows wheels (verified on PyPI and download.pytorch.org). No need for Python 3.12. The bare `python` command is a broken Store alias, so commands use `py -3.13` or `.venv\Scripts\python.exe`. Python 3.14 (the `py` default) is not used.
 
 ## D-002 — Do not use or modify `G:\Python\.venv` or `G:\Python\Jarvis` (2026-10-23, Approved by project guide)
 
-## D-003 — PyTorch from the `cu126` index, verified on the MX230 before relying on it (2026-10-23, Proposed)
+## D-003 — PyTorch from the `cu126` index, verified on the MX230 before relying on it (2026-10-23, Approved — verified working)
 The MX230 is Pascal (sm_61). Newer CUDA builds have dropped older architectures; `cu126` is the most likely build to still support it. Verification: `torch.cuda.get_arch_list()` and a real GPU tensor operation. Fallback order: older `cu126` torch → CPU.
 
 ## D-004 — Dataset: RDD2022, range-extracted by country, India first (2026-10-23, Proposed)

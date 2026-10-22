@@ -1,0 +1,13 @@
+[project]
+name = "road-inspection-ai"
+version = "0.1.0"
+description = "Intelligent Road Inspection and Damage Assessment for Pakistani Roads (DSCS-453 project)"
+requires-python = ">=3.13,<3.14"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "smoke: slow tests that need real model weights, data or a GPU (run with -m smoke)",
+]
+addopts = "-m 'not smoke'"

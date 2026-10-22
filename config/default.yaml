@@ -1,0 +1,40 @@
+# Default project configuration.
+# Relative paths are resolved against the project root (the folder containing this config/ directory).
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  models: models
+  outputs: outputs
+  database: outputs/inspections.db
+
+classes:
+  # Verified against RDD2022 label_map.pbtxt (ids 1-4). YOLO uses 0-based indices in this order.
+  - {code: D00, name: Longitudinal crack}
+  - {code: D10, name: Transverse crack}
+  - {code: D20, name: Alligator crack}
+  - {code: D40, name: Pothole}
+
+images:
+  allowed_extensions: [.jpg, .jpeg, .png, .bmp]
+  max_file_mb: 20
+  max_side_px: 8000
+
+device:
+  # auto | cpu | cuda | cuda:0
+  preference: auto
+
+detection:
+  weights: models/detector/best.pt
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  imgsz: 640
+
+training:
+  # Conservative defaults for a 2 GB MX230; adjust after measurement.
+  model: yolo11n.pt
+  imgsz: 640
+  batch: 4
+  epochs: 30
+  workers: 2
+  seed: 42

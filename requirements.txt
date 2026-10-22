@@ -1,0 +1,19 @@
+# Direct dependencies (Python 3.13, Windows). Verified working on 2026-10-23.
+# Full transitive lock: requirements-lock.txt
+# PyTorch CUDA 12.6 build — includes Pascal (sm_61) kernels needed for the MX230.
+--extra-index-url https://download.pytorch.org/whl/cu126
+
+numpy==2.5.4
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+PyYAML==6.0.3
+pandas==3.1.0
+matplotlib==3.11.2
+scikit-learn==1.9.1
+scikit-image==0.26.0
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
+ultralytics==8.4.184
+pytest==9.1.1
+# Stage 5 (Phase 6) — added when the app is built:
+# streamlit

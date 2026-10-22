@@ -3,8 +3,10 @@
 | ID | Issue | Impact | Status | Mitigation |
 |---|---|---|---|---|
 | KI-001 | Bare `python` command resolves to a broken Microsoft Store alias | Commands fail | Open | Use `py -3.13` or `.venv\Scripts\python.exe`. Optionally disable the alias in Settings → Apps → Advanced app settings → App execution aliases (your choice). |
-| KI-002 | MX230 is Pascal (sm_61), 2 GB VRAM; current PyTorch CUDA support unverified | GPU training may be impossible or very slow | Open | Verify after install (D-003); fall back to CPU with a reduced training scale. |
-| KI-003 | MX230 idles at 73 °C | Thermal throttling during long training | Open | Short training runs, laptop on a hard surface/cooler, monitor with `nvidia-smi`. |
+| KI-002 | MX230 is Pascal (sm_61), 2 GB VRAM | Limited training speed | **Resolved for support** (2026-10-23): torch 2.14.1+cu126 includes sm_61; CUDA/cuDNN/AMP verified. Speed remains modest. | Use AMP, imgsz 512, batch ≤ 8. |
+| KI-003 | MX230 idles at 73–75 °C; SW thermal slowdown (`0x20`) observed during benchmark | Training slows unpredictably | Open | Laptop on a hard surface/cooling pad, moderate batch sizes, monitor with `nvidia-smi`, checkpoint every epoch. |
+| KI-009 | Ultralytics installs `opencv-python` alongside `opencv-python-headless` (both 5.0.0.93) | Two packages provide `cv2`; harmless while versions match | Open | Keep both pinned to the same version. |
+| KI-010 | Ultralytics' global default `datasets_dir` is `G:\Python\datasets` (outside the project) | Accidental writes outside project | Open | Always pass absolute dataset YAML paths from our config. |
 | KI-004 | Drive C: has only 20.3 GB free | pip cache / temp files could fill C: | Open | Set `PIP_CACHE_DIR` to G: for installs; keep data on G:. |
 | KI-005 | RDD2022 has no Pakistani images | Cannot claim validated performance on Pakistani roads | Open (inherent) | State in UI/report; optional separate evaluation on properly sourced local photos. |
 | KI-006 | Official RDD2022 test sets are unlabelled | Cannot use them for metrics | Open (inherent) | Carve test split from labelled train data. |

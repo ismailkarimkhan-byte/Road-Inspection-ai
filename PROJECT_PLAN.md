@@ -15,7 +15,7 @@
 | # | Phase | Target dates | Status |
 |---|---|---|---|
 | 0 | Environment and project audit | 23 Oct | Verified |
-| 1 | Git, `.venv`, staged installs, CUDA check, scaffold, config, first tests | 23–25 Oct | Not started |
+| 1 | Git, `.venv`, staged installs, CUDA check, scaffold, config, first tests | 23–25 Oct | Verified (23 Oct) |
 | 2 | Dataset subset download (range-extract), inspection, VOC→YOLO conversion, splits, leakage checks | 25–29 Oct | Not started |
 | 3 | OpenCV image-processing laboratory + tests | 28–30 Oct | Not started |
 | 4 | HOG + SVM patch-classification baseline + evaluation | 30 Oct – 3 Nov | Not started |
