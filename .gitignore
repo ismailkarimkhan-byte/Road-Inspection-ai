@@ -1,0 +1,27 @@
+# Environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Large / generated artefacts (kept locally, not in git)
+data/
+models/
+outputs/
+runs/
+*.pt
+*.onnx
+*.joblib
+*.db
+*.sqlite
+
+# Secrets
+.env
+*.key
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

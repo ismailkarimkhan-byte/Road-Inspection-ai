@@ -1,0 +1,20 @@
+# Decisions Log
+
+Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
+
+## D-001 — Use Python 3.13.6 in a project-local `.venv` (2026-10-23, Proposed)
+All required packages publish Python 3.13 Windows wheels (verified on PyPI and download.pytorch.org). No need for Python 3.12. The bare `python` command is a broken Store alias, so commands use `py -3.13` or `.venv\Scripts\python.exe`. Python 3.14 (the `py` default) is not used.
+
+## D-002 — Do not use or modify `G:\Python\.venv` or `G:\Python\Jarvis` (2026-10-23, Approved by project guide)
+
+## D-003 — PyTorch from the `cu126` index, verified on the MX230 before relying on it (2026-10-23, Proposed)
+The MX230 is Pascal (sm_61). Newer CUDA builds have dropped older architectures; `cu126` is the most likely build to still support it. Verification: `torch.cuda.get_arch_list()` and a real GPU tensor operation. Fallback order: older `cu126` torch → CPU.
+
+## D-004 — Dataset: RDD2022, range-extracted by country, India first (2026-10-23, Proposed)
+The release is one 13.26 GB zip, but the server supports HTTP range requests, so we can download only the files we need. India (7,706 labelled images) is the most comparable to Pakistani roads. Licence CC BY 4.0. Official test folders have no labels, so our test set is carved from labelled `train`.
+
+## D-005 — Detector: Ultralytics YOLO (nano), AGPL-3.0 licence noted (2026-10-23, Proposed)
+Best fit for a 2 GB GPU and a 4-week timeline. AGPL-3.0 is fine for an academic project and a public open-source portfolio repo; a **closed-source commercial** product would need an Ultralytics enterprise licence or a switch to a permissive detector (e.g. torchvision Faster R-CNN / SSDlite, BSD). Documented in README.
+
+## D-006 — Classical baseline: HOG + linear SVM on image patches (2026-10-23, Proposed)
+Patches sampled from VOC boxes (positives, ≥ overlap threshold) and from background regions with no overlap (negatives); ambiguous partial-overlap patches are discarded. Splits done at the source-image level to prevent leakage. Rules finalised in Phase 4 after inspecting real box sizes.
