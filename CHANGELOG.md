@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added — 2026-10-23 (Phases 2–3)
+- RDD2022 range-request downloader (parallel, resumable, CRC-verified); remote XML class scanner.
+- VOC parser and YOLO converter; preparation pipeline with manifest, summary and leakage report.
+- India subset prepared as `rdd_india_v2`; `docs/dataset.md`.
+- OpenCV image-processing lab (`src/processing/operations.py`, `pipeline.py`, `scripts/processing_demo.py`); `docs/methodology_image_processing.md`.
+- Annotation inspection and label visualisation scripts.
+
+### Changed
+- Near-duplicate grouping moved from 64-bit dHash (≤ 6) to 256-bit dHash (≤ 50); large groups forced to train (D-010).
+
 ### Added — 2026-10-23 (Phase 1)
 - Git repository, `.gitattributes`, project-local `.venv` (Python 3.13.6).
 - `requirements.txt` (direct deps) and `requirements-lock.txt` (full freeze); PyTorch cu126.

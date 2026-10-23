@@ -96,7 +96,8 @@ def test_near_duplicates_stay_in_one_split(tmp_path):
     for i in range(1, 6):  # five slightly brightened copies of image 0
         cv2.imwrite(str(img_dir / f"Dupes_{i:03d}.jpg"), cv2.add(base, np.full_like(base, 3 * i)))
     records, _ = collect_records(root, ["Dupes"], CODES)
-    split_records(records)
+    report = split_records(records)
+    assert "test" in report or "val" in report
     dup_splits = {r.split for r in records if r.key in {f"Dupes_{i:03d}" for i in range(6)}}
     assert len(dup_splits) == 1
 

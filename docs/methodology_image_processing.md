@@ -1,6 +1,6 @@
 # Methodology — Digital Image Processing Laboratory
 
-**Status:** Implemented and unit-tested (51 tests). Checked visually on a synthetic image only; **not yet checked on real RDD2022 photos.**
+**Status:** Implemented and unit-tested (51 tests). Checked visually on one synthetic image and two real RDD2022 India photos.
 
 ## Purpose
 
@@ -47,7 +47,15 @@ Each operation is listed once in a registry (`OPERATIONS`) that holds its title,
 - **CLAHE increases visible grain**, which is why blurring follows it in the edge preset.
 - Canny produced edges along the crack and pothole outline and none on plain asphalt or sky.
 
-These observations must be repeated on real RDD2022 images before they are cited in the report.
+## Observations on real RDD2022 India photos (2026-10-23)
+
+Outputs: `outputs/processing/India_006668_*.jpg`, `outputs/processing/India_008468_*.jpg`.
+
+- **CLAHE visibly improves human visibility of a longitudinal crack** (India_006668).
+- **Canny edges are dominated by the background** (buildings, cranes, vegetation, vehicles). The faint crack yields only short fragments at default thresholds (50/150). Restricting to the road ROI and lowering thresholds are necessary for crack-focused edge maps.
+- **Adaptive thresholding does not isolate alligator cracking** in India_008468 (low contrast). It segments cloud edges, wall lettering and a vehicle instead.
+
+**Conclusion for the report:** classical operations respond to *any* strong intensity change, not specifically to damage. They are useful for visualisation and feature engineering, but they cannot detect damage reliably in uncontrolled dashcam scenes. This is the motivation for learned models (HOG+SVM baseline, YOLO detector). These are qualitative observations on two images, not a quantitative evaluation.
 
 ## Limitations
 

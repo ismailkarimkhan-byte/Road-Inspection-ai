@@ -23,8 +23,8 @@ def main() -> int:
     ap.add_argument("--name", required=True, help="output folder name under data/processed")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--ratios", type=float, nargs=3, default=(0.7, 0.15, 0.15))
-    ap.add_argument("--dup-distance", type=int, default=6,
-                    help="max dHash Hamming distance treated as near-duplicate")
+    ap.add_argument("--dup-distance", type=int, default=50,
+                    help="max 256-bit dHash Hamming distance treated as same location (see docs/dataset.md)")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -36,10 +36,11 @@ def main() -> int:
     records, problems = collect_records(extracted, args.countries, codes)
     print(f"  {len(records)} annotated images", flush=True)
     print("Hashing images and assigning splits ...", flush=True)
-    split_records(records, ratios=tuple(args.ratios), seed=args.seed, max_distance=args.dup_distance)
+    leakage = split_records(records, ratios=tuple(args.ratios), seed=args.seed,
+                            max_distance=args.dup_distance)
     settings = {"countries": args.countries, "seed": args.seed, "ratios": list(args.ratios),
-                "dup_distance": args.dup_distance, "classes": codes}
-    summary = write_dataset(records, out, codes, problems, settings)
+                "dup_distance": args.dup_distance, "hash_bits": 256, "classes": codes}
+    summary = write_dataset(records, out, codes, problems, settings | {"residual_similarity": leakage})
     print(json.dumps({k: summary[k] for k in summary if k != "problems"}, indent=2))
     print("Problems:", {k: v["count"] for k, v in summary["problems"].items()})
     print(f"Dataset written to {out}")

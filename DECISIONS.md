@@ -2,6 +2,12 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-009 — Keep only D00/D10/D20/D40; exclude other labels with counts (2026-10-23, Implemented)
+India XMLs contain 10 labels. Only the four in the official `label_map.pbtxt` are used. 2,233 excluded boxes (D44, D01, D43, D11, D50, and one `D0w0`) are counted in `summary.json`. `D0w0` is not relabelled to D00, because that would be a guess.
+
+## D-010 — 256-bit dHash, threshold 50, groups kept within one split (2026-10-23, Implemented)
+64-bit hashes chained unrelated images into a 1,495-image group. Visual checks showed same-place pairs up to ~50/256 bits. Large groups (> 2 %) go to train. Residual similarity is measured and reported, not assumed zero. Details: docs/dataset.md §5.
+
 ## D-007 — Train on the MX230 with AMP; start at imgsz 512, batch 8 (2026-10-23, Proposed)
 Measured (docs/phase1_gpu_benchmark.md): GPU+AMP is ~2–3× faster than the CPU per training step; 512/8/AMP gave the best throughput (0.18 s/image, 676 MB VRAM). To be re-measured with real data before the full run.
 
