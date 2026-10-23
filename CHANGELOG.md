@@ -9,6 +9,9 @@
 - OpenCV image-processing lab (`src/processing/operations.py`, `pipeline.py`, `scripts/processing_demo.py`); `docs/methodology_image_processing.md`.
 - Annotation inspection and label visualisation scripts.
 
+### Fixed
+- `.gitignore` rule `data/` also ignored `src/data/`, so the data-pipeline code was missing from commits until `bff5157`. Rules are now anchored (`/data/`). Verified with a fresh clone that passes all tests.
+
 ### Changed
 - Near-duplicate grouping moved from 64-bit dHash (≤ 6) to 256-bit dHash (≤ 50); large groups forced to train (D-010).
 
