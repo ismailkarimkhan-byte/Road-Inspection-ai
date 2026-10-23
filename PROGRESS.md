@@ -13,12 +13,17 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 4 — HOG + SVM baseline | **Verified**: trained and evaluated; test macro-F1 0.56 (5-way patch classification); per-country + error analysis in `docs/methodology_classical_ml.md` |
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
-| Phase 5 — YOLO detector | Not started |
+| Phase 5 — YOLO detector | **In progress**: training wrapper + resume implemented and smoke-tested; timing trials done (GPU thermally throttled; CPU ~61 min/epoch est.); full run awaiting decision |
 | Phase 6 — Streamlit app, SQLite, reports | Not started |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-23 — Phase 5 timing trials
+- `src/detection/train.py` + `scripts/train_detector.py` (config-driven, `--resume`); unit tests + smoke tests (real 1-epoch CPU training; real crash-and-resume).
+- Pretrained YOLO11n downloaded to `models/pretrained/` (5.6 MB, AGPL-3.0).
+- GPU trial: SW thermal slowdown holds the MX230 at 139 MHz (target 75 °C) → 0.87 s/img. CPU trial: 0.33 s/img; ~61 min/epoch projected.
 
 ### 2026-10-23 — Combined dataset and Phase 4
 - Downloaded China_MotorBike (192 MB) and United_States (444 MB); CRC verified; annotations clean; D10 counts matched remote-scan estimates.
@@ -42,4 +47,4 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-Phase 5 (needs user go-ahead for multi-hour GPU training): YOLO11n transfer learning on `rdd_combined_v1`. First run a short timing trial (1–2 epochs) to measure real epoch time on the MX230, then agree the full run length.
+User decision on the full detector run (docs/phase5_training_timing.md): CPU ~20 epochs (~20 h, resumable) is the recommended default. Meanwhile, Phase 6 (Streamlit app, SQLite, reports) can be built in parallel, since it is light on CPU.

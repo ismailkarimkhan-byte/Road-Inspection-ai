@@ -32,7 +32,8 @@ detection:
 
 training:
   # Conservative defaults for a 2 GB MX230; adjust after measurement.
-  model: yolo11n.pt
+  # COCO-pretrained YOLO11n (AGPL-3.0), from github.com/ultralytics/assets release v8.4.0
+  model: models/pretrained/yolo11n.pt
   imgsz: 640
   batch: 4
   epochs: 30
