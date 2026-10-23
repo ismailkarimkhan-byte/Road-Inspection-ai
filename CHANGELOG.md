@@ -9,6 +9,10 @@
 - OpenCV image-processing lab (`src/processing/operations.py`, `pipeline.py`, `scripts/processing_demo.py`); `docs/methodology_image_processing.md`.
 - Annotation inspection and label visualisation scripts.
 
+### Added — 2026-10-23 (combined dataset, Phase 4)
+- `rdd_combined_v1` (India + China_MotorBike + United_States).
+- HOG + LinearSVC patch baseline (`src/ml/`), training/evaluation and per-country scripts; `docs/methodology_classical_ml.md` with measured results.
+
 ### Fixed
 - `.gitignore` rule `data/` also ignored `src/data/`, so the data-pipeline code was missing from commits until `bff5157`. Rules are now anchored (`/data/`). Verified with a fresh clone that passes all tests.
 

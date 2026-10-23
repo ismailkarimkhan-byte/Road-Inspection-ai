@@ -2,6 +2,12 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-011 — Primary dataset = India + China_MotorBike + United_States (2026-10-23, Approved by user)
+India has only 68 D10 boxes. A remote XML scan ranked the candidates by D10 per GB. The user chose US + China_MotorBike (0.63 GB). Result: D10 = 4,459 boxes; 14,488 images total (`rdd_combined_v1`).
+
+## D-012 — HOG+SVM C grid lowered to {1e-4 … 1e-2} (2026-10-23, Implemented)
+On India, the best C (0.001) was the smallest value tried, and C=1 took 16 min while scoring worst. The script now warns if the best C lies at the edge of the grid.
+
 ## D-009 — Keep only D00/D10/D20/D40; exclude other labels with counts (2026-10-23, Implemented)
 India XMLs contain 10 labels. Only the four in the official `label_map.pbtxt` are used. 2,233 excluded boxes (D44, D01, D43, D11, D50, and one `D0w0`) are counted in `summary.json`. `D0w0` is not relabelled to D00, because that would be a guess.
 

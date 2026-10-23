@@ -82,7 +82,9 @@ def error_gallery(ps, pred, manifest_csv: Path, path: Path, n: int = 24, size: i
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", required=True)
-    ap.add_argument("--C", type=float, nargs="+", default=[0.001, 0.01, 0.1, 1.0])
+    # India run (2026-10-23): best C was the smallest tried (0.001) and C=1 took 16 min
+    # while scoring worst, so the default grid now extends lower and stops at 0.01.
+    ap.add_argument("--C", type=float, nargs="+", default=[0.0001, 0.0003, 0.001, 0.003, 0.01])
     ap.add_argument("--background-per-image", type=int, default=1)
     ap.add_argument("--rebuild", action="store_true", help="re-extract patches even if cached")
     args = ap.parse_args()
@@ -121,6 +123,9 @@ def main() -> int:
                      "fit_seconds": round(time.time() - t, 1)}
         print(f"C={C}: val macro-F1 {search[C]['val_macro_f1']} ({search[C]['fit_seconds']} s)", flush=True)
     best_C = max(search, key=lambda c: search[c]["val_macro_f1"])
+    if best_C in (min(args.C), max(args.C)):
+        print(f"WARNING: best C={best_C} is at the edge of the search grid; the optimum may lie outside it.",
+              flush=True)
 
     t = time.time()
     model = build_model(C=best_C).fit(xtr, ytr)

@@ -1,6 +1,6 @@
 # Dataset — Provenance, Preparation and Splits
 
-**Status:** India subset downloaded, CRC-verified, inspected, converted and split (`data/processed/rdd_india_v2`). Verified 2026-10-23.
+**Status:** India, China_MotorBike and United_States downloaded, CRC-verified, inspected, converted and split. **Primary dataset: `data/processed/rdd_combined_v1`** (§7). The India-only `rdd_india_v2` is kept as a reference. Verified 2026-10-23.
 
 ## 1. Source and licence
 
@@ -105,13 +105,46 @@ Because same-place pairs were observed near 50 bits, some val/test images very l
 4. No Pakistani images. India is a regional neighbour, but this is not validation for Pakistan.
 5. Labels are visual damage categories, not engineering severity ratings.
 
-## 7. Reproduce
+## 7. Combined dataset `rdd_combined_v1` (India + China_MotorBike + United_States)
+
+Added on 2026-10-23 because India alone has only 68 D10 boxes (KI-012, D-011). Before downloading, the candidate countries were chosen with a remote XML scan (600-XML samples, `scripts/scan_remote_classes.py`). Its D10 estimates (~1,050 and ~3,350) matched the actual counts (1,096 and 3,295).
+
+| Country | Images | Size | D00 | D10 | D20 | D40 | Excluded | Download |
+|---|---|---|---|---|---|---|---|---|
+| India | 7,706 | 720² | 1,555 | 68 | 2,021 | 3,187 | 1,372 (6 labels) | 526.7 MB |
+| China_MotorBike | 1,977 | 512² | 2,678 | 1,096 | 641 | 235 | 277 `Repair` | 192.0 MB |
+| United_States | 4,805 | 640² | 6,750 | 3,295 | 834 | 135 | — | 444.3 MB |
+
+All three are CRC-verified, with 0 parse errors, 0 size mismatches and 0 out-of-bounds or degenerate boxes. China_MotorBike and United_States contain **no** images without boxes.
+
+Split (same method: 256-bit dHash ≤ 50, seed 42):
+
+| Split | Images | Background | D00 | D10 | D20 | D40 |
+|---|---|---|---|---|---|---|
+| train | 10,142 | 3,294 | 7,341 | 2,969 | 2,521 | 2,581 |
+| val | 2,174 | 616 | 1,824 | 722 | 503 | 494 |
+| test | 2,172 | 616 | 1,818 | 768 | 472 | 482 |
+
+Per-country split shares: India 73/13/14 %, China_MotorBike 67/18/16 %, United_States 66/17/17 %.
+
+Residual similarity (nearest training image): val 26 % / test 32 % within 60 bits; 0 % within 50.
+
+Grouping check on the new countries (`outputs/dataset_inspection/combined_groups_check.jpg`): the largest US-only and China-only groups each show one location (same street furniture; in China_MotorBike, the same cracks). The largest group (1,212) contains 1,156 India and 56 US images. The India–US links are false (different countries) and harmless: they only force those images into train.
+
+**Licensing note:** United_States images show a "Google" watermark, consistent with Google Street View imagery. RDD2022 is distributed under CC BY 4.0, but the underlying imagery may carry Google's terms. Before publishing US images in a portfolio, check the RDD2022 paper's data-collection section and Google's attribution requirements. Displaying them in the academic report with attribution is the conservative choice.
+
+**Domain note:** the three countries differ in camera (dashcam, motorbike-mounted, Street View), resolution and road type. Class mix also differs: India is pothole-heavy, while the US and China are crack-heavy. A model may partly learn "country/camera style" as a cue. Per-country test metrics should be reported in Phase 5 to expose this.
+
+## 8. Reproduce
 
 ```bash
 .venv/Scripts/python.exe scripts/download_rdd2022.py India
 .venv/Scripts/python.exe scripts/inspect_annotations.py India
 .venv/Scripts/python.exe scripts/prepare_dataset.py --countries India --name rdd_india_v2
 .venv/Scripts/python.exe scripts/visualize_labels.py --name rdd_india_v2 --n 12 --seed 3
+# Combined dataset
+.venv/Scripts/python.exe scripts/download_rdd2022.py China_MotorBike United_States
+.venv/Scripts/python.exe scripts/prepare_dataset.py --countries India China_MotorBike United_States --name rdd_combined_v1
 ```
 
 `data/processed/rdd_india_v1` is the superseded first attempt (64-bit hash, unbalanced split). It is kept only for reference. Do not train on it.

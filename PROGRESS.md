@@ -9,16 +9,22 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 0 — environment audit | **Verified** (`docs/phase0_environment_audit.md`) |
 | Phase 1 — git, `.venv`, dependencies, GPU | **Verified** (`docs/phase1_gpu_benchmark.md`) |
 | Phase 2 — India dataset | **Verified**: downloaded and CRC-checked, inspected, converted, split (`data/processed/rdd_india_v2`), labels checked visually (`docs/dataset.md`) |
-| Phase 2 — D10 scarcity (KI-012) | **Blocked on decision**: remote class scan of other countries in progress |
+| Phase 2 — D10 scarcity (KI-012) | **Resolved**: US + China_MotorBike added → `rdd_combined_v1` (14,488 images, D10 = 4,459) |
+| Phase 4 — HOG + SVM baseline | **Verified**: trained and evaluated; test macro-F1 0.56 (5-way patch classification); per-country + error analysis in `docs/methodology_classical_ml.md` |
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
-| Phase 4 — HOG + SVM baseline | Not started |
 | Phase 5 — YOLO detector | Not started |
 | Phase 6 — Streamlit app, SQLite, reports | Not started |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-23 — Combined dataset and Phase 4
+- Downloaded China_MotorBike (192 MB) and United_States (444 MB); CRC verified; annotations clean; D10 counts matched remote-scan estimates.
+- Built `rdd_combined_v1` (10,142 / 2,174 / 2,172). Grouping checked visually on US/China groups (same street / same cracks).
+- HOG + LinearSVC patch baseline: India-only macro-F1 0.49 (D10 0.00); combined macro-F1 0.56 (D10 0.53). Per-country analysis shows no degradation on India. Main confusers: lane markings → D00; D20 ↔ D00.
+- Fixes: OpenCV 5 lacks HOGDescriptor → scikit-image HOG; C grid lowered (D-012); test fixture box coordinates.
 
 ### 2026-10-23 — Phase 2 completed for India; Phase 3
 - India.zip (526.7 MB) downloaded over ~2 h via 16-connection segmented downloader; CRC verified; 7,706 labelled images extracted.
@@ -36,5 +42,4 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-1. Read `outputs/logs/remote_scan.log` (D10 counts in Czech, United_States, China_MotorBike, Japan). Recommend a country to add, or decide to report D10 as unsupported (user decision).
-2. Phase 4: HOG + SVM patch-classification baseline on `rdd_india_v2` (patches from the same split assignment).
+Phase 5 (needs user go-ahead for multi-hour GPU training): YOLO11n transfer learning on `rdd_combined_v1`. First run a short timing trial (1–2 epochs) to measure real epoch time on the MX230, then agree the full run length.
