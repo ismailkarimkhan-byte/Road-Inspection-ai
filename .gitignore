@@ -1,17 +1,18 @@
 # Environment
 .venv/
 .pip-cache/
-weights/
+/weights/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Large / generated artefacts (kept locally, not in git)
-data/
-models/
-outputs/
-runs/
+# Large / generated artefacts (kept locally, not in git).
+# Leading "/" anchors to the project root: an unanchored "data/" also ignored src/data/.
+/data/
+/models/
+/outputs/
+/runs/
 *.pt
 *.onnx
 *.joblib
