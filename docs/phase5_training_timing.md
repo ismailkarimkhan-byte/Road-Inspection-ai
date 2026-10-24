@@ -37,6 +37,19 @@ The mAP after this single warm-up epoch on 3 % of the data is ≈ 0. This is exp
 
 Sustained 100 % CPU load on this laptop may cause CPU throttling too, so real times could be longer. Early stopping (patience) may end the run sooner if validation fitness stops improving.
 
+## Inference timing (2026-10-25, `scripts/benchmark_inference.py`, trial weights, 10 test images, 512 px)
+
+Measured while CPU training was running in parallel:
+
+| Device | First call | Warm median (min–max) |
+|---|---|---|
+| CPU | 10,093 ms | 286 ms (143–381) |
+| GPU MX230 (throttled) | 1,462 ms | 142 ms (139–205) |
+
+For single-image inference the GPU is ~2× faster than the busy CPU, despite throttling. Training is the opposite case: sustained load keeps the GPU pinned at 139 MHz. The app therefore keeps `device: auto` for inference. It warms the model up once when loading (`YoloDetector.warmup`), so the first analysed image does not report start-up cost. (A user's first analysis before this fix showed 14,255 ms.)
+
+These timings must be re-measured with the final model and with training stopped before they are quoted in the report.
+
 ## Robustness
 
 `scripts/train_detector.py --resume <run folder>` continues from `weights/last.pt` after any interruption. This was verified by a smoke test that crashes a real run after epoch 1 and resumes it to completion.

@@ -27,6 +27,7 @@ def test_real_model_end_to_end(tmp_path):
     names = {c.code: c.name for c in cfg.classes}
     det = YoloDetector(WEIGHTS[0], names, imgsz=512, device_preference="cpu")
     assert det.info.version.startswith("best-") and det.info.device == "cpu"
+    assert det.warmup() > 0
     repo = InspectionRepository(tmp_path / "db.sqlite")
     for img_path in IMAGES:
         data = Path(img_path).read_bytes()

@@ -167,6 +167,17 @@ class YoloDetector:
         self.class_names = class_names
         self.info = model_info(weights, dev.device, dev.reason)
 
+    def warmup(self) -> float:
+        """Run one throw-away prediction so the first real image is not charged with start-up cost.
+
+        Measured 2026-10-25: first call 1.5 s (GPU) / 10 s (CPU, busy) vs ~0.14–0.29 s afterwards.
+        Returns the warm-up time in ms.
+        """
+        t0 = time.perf_counter()
+        self._model.predict(np.zeros((self.imgsz, self.imgsz, 3), np.uint8), imgsz=self.imgsz,
+                            device=self._device, verbose=False)
+        return round((time.perf_counter() - t0) * 1000, 1)
+
     def predict(self, image_bgr: np.ndarray, conf: float, iou: float) -> InferenceResult:
         conf, iou = validate_threshold(conf), validate_threshold(iou, "IoU threshold")
         t0 = time.perf_counter()

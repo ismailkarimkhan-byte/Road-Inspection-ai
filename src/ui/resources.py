@@ -35,11 +35,13 @@ def inspections_dir() -> Path:
     return (cfg.root / cfg.section("detection")["inspections_dir"]).resolve()
 
 
-@st.cache_resource(show_spinner="Loading detector…")
+@st.cache_resource(show_spinner="Loading and warming up the detector (first time only)…")
 def _load_detector(path: str, mtime: float) -> YoloDetector:
     cfg = get_config()
-    return YoloDetector(Path(path), class_names(), imgsz=cfg.section("detection")["imgsz"],
-                        device_preference=cfg.section("device")["preference"])
+    det = YoloDetector(Path(path), class_names(), imgsz=cfg.section("detection")["imgsz"],
+                       device_preference=cfg.section("device")["preference"])
+    det.warmup()
+    return det
 
 
 def get_detector(path: Path) -> YoloDetector:
