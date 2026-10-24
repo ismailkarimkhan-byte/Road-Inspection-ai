@@ -1,0 +1,659 @@
+"""Build the academic report (.docx) from project data.
+
+Usage:  .venv\\Scripts\\python.exe scripts\\build_report.py
+Output: docs/report/Road_Inspection_Report_DRAFT.docx
+
+Every number is read from result files at build time (never typed by hand).
+Sections that depend on the detector's test results are marked PENDING until
+models/detector/runs/<run>/test_evaluation.json exists.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import date
+from importlib.metadata import version
+from pathlib import Path
+
+import yaml
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.config import load_config  # noqa: E402
+from src.inspection.limitations import DISCLAIMER, LIMITATIONS  # noqa: E402
+
+CFG = load_config()
+ROOT = CFG.root
+FIG = ROOT / "docs" / "report" / "figures"
+OUT = ROOT / "docs" / "report" / "Road_Inspection_Report_DRAFT.docx"
+DET_RUN = ROOT / "models" / "detector" / "runs" / "combined_v1_yolo11n_512_cpu_e20"
+PENDING = RGBColor(0xB0, 0x3A, 0x2E)
+
+
+def jload(p: Path) -> dict:
+    return json.loads(Path(p).read_text(encoding="utf-8"))
+
+
+# ----------------------------------------------------------------------------- data
+INSPECT = {c: jload(ROOT / "outputs" / "dataset_inspection" / f"{c}.json")
+           for c in ("India", "China_MotorBike", "United_States")}
+SUM_V1 = jload(CFG.path("data_processed") / "rdd_india_v1" / "summary.json")
+SUM_V2 = jload(CFG.path("data_processed") / "rdd_india_v2" / "summary.json")
+SUM = jload(CFG.path("data_processed") / "rdd_combined_v1" / "summary.json")
+SCAN = jload(ROOT / "outputs" / "dataset_inspection" / "remote_scan_Czech_United_States_China_MotorBike_Japan.json")
+SVM_DIR = sorted((CFG.path("models") / "hog_svm").glob("rdd_combined_v1_*"))[-1]
+SVM_IN_DIR = sorted((CFG.path("models") / "hog_svm").glob("rdd_india_v2_*"))[-1]
+SVM = jload(SVM_DIR / "metrics.json")
+SVM_IN = jload(SVM_IN_DIR / "metrics.json")
+SVM_PC = jload(SVM_DIR / "per_country.json")
+ARGS = yaml.safe_load((DET_RUN / "args.yaml").read_text(encoding="utf-8"))
+TEST_EVAL = DET_RUN / "test_evaluation.json"
+DET = jload(TEST_EVAL) if TEST_EVAL.is_file() else None
+CODES = [c.code for c in CFG.classes]
+NAMES = {c.code: c.name for c in CFG.classes}
+N = lambda x: f"{x:,}"  # noqa: E731
+
+
+# ----------------------------------------------------------------------------- document helpers
+doc = Document()
+sec = doc.sections[0]
+sec.page_height, sec.page_width = Cm(29.7), Cm(21.0)
+for side in ("left_margin", "right_margin"):
+    setattr(sec, side, Cm(2.5))
+sec.top_margin = sec.bottom_margin = Cm(2.5)
+
+styles = doc.styles
+styles["Normal"].font.name = "Calibri"
+styles["Normal"].font.size = Pt(11)
+styles["Normal"].paragraph_format.space_after = Pt(6)
+styles["Normal"].paragraph_format.line_spacing = 1.15
+for lvl, size in ((1, 16), (2, 13), (3, 11.5)):
+    st = styles[f"Heading {lvl}"]
+    st.font.name, st.font.size, st.font.bold = "Calibri", Pt(size), True
+    st.font.color.rgb = RGBColor(0x1F, 0x3A, 0x5F)
+    st.paragraph_format.space_before = Pt(14 if lvl == 1 else 10)
+    st.paragraph_format.space_after = Pt(6)
+    st.paragraph_format.keep_with_next = True
+
+fig_no = [0]
+tab_no = [0]
+NUMBERS: dict[tuple[str, str], int] = {}
+
+# Text refers to figures/tables as ⟦fig:alias⟧ / ⟦tab:alias⟧; resolved after the document is built,
+# so numbering always matches the actual order.
+FIG_ALIASES = {
+    "class_counts": "fig_class_counts_per_country.png", "dhash16": "fig_dhash16_pairs.jpg",
+    "groups": "fig_same_location_groups.jpg", "architecture": "fig_architecture.png",
+    "crack_edges": "fig_processing_crack_edges.jpg", "dark_regions": "fig_processing_dark_regions.jpg",
+    "svm_confusion": "fig_hog_svm_confusion.png", "svm_errors": "fig_hog_svm_errors.jpg",
+}
+TAB_ALIASES = {
+    "india_labels": "Labels found in the India annotations.", "remote_scan": "Remote scan of candidate countries.",
+    "train_cfg": "Detector training configuration (from the run's args.yaml).",
+    "svm_results": "HOG + SVM test results (5-way patch classification).",
+    "svm_country": "HOG + SVM per-country test F1 (classes with small support are unreliable).",
+}
+
+
+def resolve_references() -> int:
+    import re
+    pat = re.compile(r"⟦(fig|tab):(\w+)⟧")
+
+    def repl(m):
+        kind, alias = m.group(1), m.group(2)
+        key = (kind, (FIG_ALIASES if kind == "fig" else TAB_ALIASES)[alias])
+        if key not in NUMBERS:
+            raise KeyError(f"Reference to {kind}:{alias} but that item was never added")
+        return f"{'Figure' if kind == 'fig' else 'Table'} {NUMBERS[key]}"
+
+    paragraphs = list(doc.paragraphs) + [p for t in doc.tables for r in t.rows for c in r.cells for p in c.paragraphs]
+    count = 0
+    for p in paragraphs:
+        for run in p.runs:
+            if "⟦" in run.text:
+                run.text, n = pat.subn(repl, run.text)
+                count += n
+    leftover = [p.text for p in paragraphs if "⟦" in p.text]
+    if leftover:
+        raise RuntimeError(f"Unresolved references: {leftover}")
+    return count
+
+
+def H(text: str, level: int = 1, new_page: bool | None = None):
+    """Heading; major (level-1) chapters start a new page unless new_page=False.
+
+    The break is a property of the heading paragraph (not a separate break
+    paragraph), which avoids blank pages when the previous page is already full.
+    """
+    h = doc.add_heading(text, level=level)
+    if new_page if new_page is not None else level == 1:
+        h.paragraph_format.page_break_before = True
+    return h
+
+
+def P(text: str = "", bold_lead: str | None = None, italic: bool = False, align=None, color=None, size=None):
+    p = doc.add_paragraph()
+    if bold_lead:
+        p.add_run(bold_lead).bold = True
+    r = p.add_run(text)
+    r.italic = italic
+    if color:
+        r.font.color.rgb = color
+    if size:
+        r.font.size = Pt(size)
+    if align is not None:
+        p.alignment = align
+    return p
+
+
+def BUL(items: list[str], style: str = "List Bullet"):
+    for it in items:
+        p = doc.add_paragraph(style=style)
+        if it.startswith("**") and "**" in it[2:]:
+            lead, rest = it[2:].split("**", 1)
+            p.add_run(lead).bold = True
+            p.add_run(rest)
+        else:
+            p.add_run(it)
+
+
+def PENDING_NOTE(text: str):
+    p = doc.add_paragraph()
+    r = p.add_run("[PENDING] " + text)
+    r.italic, r.font.color.rgb = True, PENDING
+
+
+def _shade(cell, hex_fill: str):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), hex_fill)
+    tcPr.append(shd)
+
+
+def TABLE(header: list[str], rows: list[list], caption: str, widths_cm: list[float] | None = None):
+    tab_no[0] += 1
+    NUMBERS[("tab", caption)] = tab_no[0]
+    cap = doc.add_paragraph()
+    cap.add_run(f"Table {tab_no[0]}. ").bold = True
+    cap.add_run(caption)
+    cap.paragraph_format.keep_with_next = True
+    t = doc.add_table(rows=1, cols=len(header))
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for i, h in enumerate(header):
+        c = t.rows[0].cells[i]
+        c.text = ""
+        c.paragraphs[0].add_run(str(h)).bold = True
+        _shade(c, "E8EEF6")
+    for row in rows:
+        cells = t.add_row().cells
+        for i, v in enumerate(row):
+            cells[i].text = str(v)
+    for r in t.rows:
+        for i, c in enumerate(r.cells):
+            for p in c.paragraphs:
+                p.paragraph_format.space_after = Pt(0)
+                for run in p.runs:
+                    run.font.size = Pt(9.5)
+            if widths_cm:
+                c.width = Cm(widths_cm[i])
+    doc.add_paragraph()
+    return t
+
+
+def FIGURE(name: str, caption: str, width_cm: float = 15.5):
+    path = FIG / name
+    if not path.is_file():
+        PENDING_NOTE(f"Figure file missing: {name}")
+        return
+    fig_no[0] += 1
+    NUMBERS[("fig", name)] = fig_no[0]
+    from PIL import Image
+    with Image.open(path) as im:
+        w_px, h_px = im.size
+    max_height_cm = 19.0  # leaves room for the caption on an A4 page with 2.5 cm margins
+    width_cm = min(width_cm, max_height_cm * w_px / h_px)
+    doc.add_picture(str(path), width=Cm(width_cm))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.paragraphs[-1].paragraph_format.keep_with_next = True
+    cap = doc.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cap.add_run(f"Figure {fig_no[0]}. ").bold = True
+    r = cap.add_run(caption)
+    r.font.size = Pt(9.5)
+
+
+def TOC():
+    p = doc.add_paragraph()
+    run = p.add_run()
+    for tag, text in (("begin", None), (None, 'TOC \\o "1-2" \\h \\z \\u'), ("separate", None), (None, None), ("end", None)):
+        if tag:
+            fc = OxmlElement("w:fldChar")
+            fc.set(qn("w:fldCharType"), tag)
+            run._r.append(fc)
+        elif text:
+            it = OxmlElement("w:instrText")
+            it.set(qn("xml:space"), "preserve")
+            it.text = text
+            run._r.append(it)
+        else:
+            t = OxmlElement("w:t")
+            t.text = "Right-click here and choose 'Update Field' to build the table of contents."
+            run._r.append(t)
+
+
+def page_numbers():
+    for s in doc.sections:
+        p = s.footer.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run()
+        for tag, text in (("begin", None), (None, "PAGE"), ("end", None)):
+            if tag:
+                fc = OxmlElement("w:fldChar")
+                fc.set(qn("w:fldCharType"), tag)
+                r._r.append(fc)
+            else:
+                it = OxmlElement("w:instrText")
+                it.set(qn("xml:space"), "preserve")
+                it.text = text
+                r._r.append(it)
+
+
+# ----------------------------------------------------------------------------- title page
+for _ in range(4):
+    doc.add_paragraph()
+P("Intelligent Road Inspection and Damage Assessment for Pakistani Roads", align=WD_ALIGN_PARAGRAPH.CENTER, size=22)
+doc.paragraphs[-1].runs[0].bold = True
+P("Applying Digital Image Processing, Classical Machine Learning, Deep Learning and Computer Vision "
+  "to Road-Damage Detection", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True)
+doc.add_paragraph()
+for line in ("Course: DSCS-453 Artificial Neural Network & Deep Learning",
+             "Department of Data Science, The Islamia University of Bahawalpur, Pakistan",
+             "Instructor: M. Sohail Sajid", "Student: Ismail Karim Khan",
+             f"Draft generated {date.today():%d %B %Y}"):
+    P(line, align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
+doc.add_paragraph()
+P("DRAFT: Results of the deep-learning detector (Chapter 10.3 onward), the abstract and the conclusion are "
+  "pending completion of model training. The working title awaits the instructor's approval.",
+  italic=True, color=PENDING, align=WD_ALIGN_PARAGRAPH.CENTER, size=10)
+
+H("Abstract")
+PENDING_NOTE("Written last, after the detector's test-set results are available (about 200 words: problem, approach, "
+             "data, key test results, main limitation).")
+P("Contents", size=16); doc.paragraphs[-1].runs[0].bold = True; doc.paragraphs[-1].paragraph_format.page_break_before = True
+TOC()
+
+# ----------------------------------------------------------------------------- 1 Introduction
+H("1. Introduction")
+P("Road-surface damage such as cracks and potholes reduces driving safety, increases vehicle operating costs and, "
+  "if left untreated, grows into more expensive structural failure. Road agencies therefore inspect their networks "
+  "regularly, but manual visual surveys are slow, labour-intensive and subjective: two inspectors may describe the "
+  "same stretch of road differently, and results are difficult to repeat over time.")
+P("Low-cost cameras such as smartphones and dashcams, combined with computer vision, offer a way to screen road "
+  "images automatically and to direct engineers' attention to sections that appear damaged. Maeda et al. [3] showed "
+  "that deep neural networks can detect and classify road damage in smartphone images, and the RDD2022 dataset [1], "
+  "[2] extended this idea to images from six countries.")
+P("This project builds and evaluates such a screening system for a university course on neural networks and deep "
+  "learning. It deliberately combines four subjects: digital image processing, classical machine learning, deep "
+  "learning and computer vision, in one working application. It also states clearly what a photograph cannot "
+  "reveal. The working title refers to Pakistani roads because that is the intended setting; as explained "
+  "throughout, the models were trained and tested on public data from other countries, so performance on Pakistani "
+  "roads has not been validated.")
+
+# ----------------------------------------------------------------------------- 2 Problem
+H("2. Problem Statement", new_page=False)
+P("Given a photograph of a road, the system must:")
+BUL(["detect and localise visible damage belonging to four RDD2022 categories: longitudinal crack (D00), "
+     "transverse crack (D10), alligator crack (D20) and pothole (D40);",
+     "report each detection with its category and a confidence score, and count detections per category;",
+     "store each inspection with enough information to trace which model and settings produced it; and",
+     "produce a readable report."])
+P("At the same time the system must not claim information that a single uncalibrated photograph cannot provide: "
+  "the road's age, the physical size or depth of damage, an engineering severity rating, or whether the road is "
+  "structurally safe. These limits are treated as requirements, not afterthoughts (Chapter 11).")
+
+# ----------------------------------------------------------------------------- 3 Objectives
+H("3. Objectives and Scope", new_page=False)
+P("The objectives map one-to-one onto the four subjects of the course:")
+TABLE(["#", "Objective", "Subject", "Delivered by"], [
+    ["1", "Demonstrate classical image operations and explain their effect on road photographs",
+     "Digital image processing", "OpenCV laboratory (12 operations)"],
+    ["2", "Build a valid classical baseline with explicit patch-labelling rules",
+     "Classical machine learning", "HOG features + linear SVM"],
+    ["3", "Fine-tune a deep object detector with transfer learning", "Deep learning", "YOLO11n (PyTorch)"],
+    ["4", "Detect, draw, count and record damage in new images", "Computer vision",
+     "Streamlit application with SQLite records and reports"],
+    ["5", "Evaluate rigorously: leakage-aware splits, held-out test set, per-class and per-country metrics, error "
+          "analysis", "All", "Evaluation scripts"],
+], "Project objectives.", [0.8, 7.2, 3.5, 4.5])
+P("Out of scope: severity rating, physical measurement, structural assessment, construction planning and validated "
+  "performance on Pakistani roads. A later portfolio edition may add road-section history and engineer-reviewed "
+  "assessments, but it is not part of this academic submission.")
+
+# ----------------------------------------------------------------------------- 4 Related work
+H("4. Related Work", new_page=False)
+H("4.1 Road-damage datasets and detection", 2)
+P("Maeda et al. [3] collected road images with a vehicle-mounted smartphone in Japan, defined a set of damage "
+  "categories including the D00/D10/D20/D40 codes used here, and trained deep object detectors on them. This "
+  "smartphone-based approach was later extended through the Crowdsensing-based Road Damage Detection Challenges. "
+  "RDD2022 [1], [2] combines annotated images from Japan, India, the Czech Republic, Norway, the United States and "
+  "China (motorbike-mounted and drone imagery), published under a CC BY 4.0 licence. Its official label map defines "
+  "the four categories above; its official test folders are unlabelled, which matters for evaluation (Chapter 5).")
+H("4.2 Classical features and classifiers", 2)
+P("Histograms of Oriented Gradients (HOG) describe an image region by the distribution of local edge directions "
+  "[4]. Support Vector Machines find a maximum-margin decision boundary between classes [5]. HOG combined with a "
+  "linear SVM was a standard object-recognition pipeline before deep learning and remains a useful, interpretable "
+  "baseline. Cracks are essentially oriented edges, which makes HOG a natural classical choice for this task.")
+H("4.3 One-stage deep object detectors", 2)
+P("YOLO (\"You Only Look Once\") [6] treats detection as a single regression problem: one convolutional network "
+  "predicts box coordinates and class scores for the whole image in one pass, which makes it fast enough for "
+  "real-time use. This project uses the Ultralytics YOLO11 implementation [7], initialised with weights pre-trained "
+  "on the COCO dataset [8] and implemented in PyTorch [13].")
+H("4.4 Image-processing operations", 2)
+P("The laboratory uses standard operations: Contrast Limited Adaptive Histogram Equalisation (CLAHE) [9], the "
+  "Canny edge detector [10], thresholding and mathematical morphology, implemented with OpenCV, scikit-image [14] "
+  "and scikit-learn [12]. Near-duplicate images are grouped with a difference hash (dHash) [11].")
+
+# ----------------------------------------------------------------------------- 5 Dataset
+H("5. Dataset and Preparation")
+H("5.1 Source and acquisition", 2)
+P(f"RDD2022 is distributed as a single 13.26 GB zip file (figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY 4.0). "
+  "Inspection of the archive showed that each country is stored as a separate uncompressed zip inside it, and that the "
+  "server supports HTTP range requests. Instead of downloading 13 GB, only the required countries were fetched. "
+  "The server limited each connection to roughly 5–8 KB/s, so a downloader was written that fetches 8 MB segments over "
+  "16 parallel connections, resumes after interruptions and verifies each file against the CRC-32 checksum stored "
+  "in the archive.")
+P("The official RDD2022 test folders contain images without annotations, so they cannot be used to measure accuracy. "
+  "All training, validation and test images in this project were therefore taken from the labelled training folders.")
+H("5.2 Annotation inspection", 2)
+ind = INSPECT["India"]
+P(f"India was downloaded first because it is the closest available match to South Asian road conditions. Its "
+  f"{N(ind['annotated_images'])} annotated images (all {next(iter(ind['image_sizes']))} pixels) were structurally "
+  f"clean: no parse errors, no size mismatches and no out-of-bounds boxes. However, the annotations contained "
+  f"{len(ind['boxes_per_label'])} labels rather than four, and only {ind['boxes_per_label']['D10']} transverse-crack "
+  "boxes (⟦tab:india_labels⟧).")
+TABLE(["Label", "Boxes (India)", "Used?"],
+      [[k, N(v), "yes" if k in CODES else "excluded"] for k, v in ind["boxes_per_label"].items()],
+      "Labels found in the India annotations.", [3, 4, 4])
+excl = SUM["excluded_by_class"]
+P(f"Only the four categories defined by the official label map were kept. The other labels, which appear to come from "
+  f"earlier RDD releases, were excluded but counted, never silently dropped. Across the final dataset, "
+  f"{N(sum(excl.values()))} boxes were excluded, including {excl.get('Repair', 0)} 'Repair' boxes from the China "
+  "subset. One label, 'D0w0', looks like a typing error for D00, but it was not relabelled, because that would be "
+  "a guess.")
+H("5.3 Adding countries to fix the D10 shortage", 2)
+P("With only 68 D10 boxes, a model trained on India alone could not learn transverse cracks; the India-only baseline "
+  f"later confirmed this with a D10 F1 score of {SVM_IN['test']['per_class']['D10']['f1-score']:.2f} (Chapter 10). "
+  "Before downloading more data, the annotation files of four other countries were read remotely: each XML file was "
+  "fetched individually through range requests, without downloading any images. A seeded sample of 600 files per "
+  "country estimated each country's D10 count (⟦tab:remote_scan⟧).")
+rows = []
+for c in ("United_States", "China_MotorBike", "Japan", "Czech"):
+    s = SCAN[c]
+    est = round(s["boxes_per_label"].get("D10", 0) * s["xml_files_in_archive"] / s["xml_files_read"])
+    actual = INSPECT[c]["boxes_per_label"]["D10"] if c in INSPECT else "not downloaded"
+    rows.append([c, N(s["xml_files_in_archive"]), N(est), actual if isinstance(actual, str) else N(actual)])
+TABLE(["Country", "Annotation files", "Estimated D10 boxes (600-file sample)", "Actual D10 boxes"], rows,
+      "Remote scan of candidate countries.", [3.5, 3.5, 5, 4])
+P("The United States and China (motorbike) subsets were added, which raised D10 from 68 to "
+  f"{N(SUM['instances_kept']['D10'])} boxes. The estimates were within a few percent of the actual counts. "
+  "⟦fig:class_counts⟧ shows the resulting class distribution, which differs strongly by country: India is dominated by "
+  "potholes and alligator cracking, the other two by longitudinal and transverse cracks.")
+FIGURE("fig_class_counts_per_country.png", "Annotated instances of the four classes per country.")
+H("5.4 Leakage-aware splitting", 2)
+P("The images were captured from moving vehicles, and the same locations were photographed repeatedly. If two "
+  "photographs of the same piece of road were placed in training and test sets respectively, the test score would "
+  "measure memory rather than generalisation. File numbering in RDD2022 is shuffled, so it cannot identify repeated "
+  "locations.")
+v1g = SUM_V1["near_duplicate_groups"]
+P(f"A perceptual difference hash (dHash) [11] was computed for every image, and images whose hashes differed by only "
+  f"a few bits were grouped, so that a whole group always goes into one split. A first attempt with 64-bit hashes "
+  f"failed instructively: transitive grouping chained unrelated look-alike road scenes into one group of "
+  f"{N(v1g['largest_group'])} images, which left the validation split with only "
+  f"{SUM_V1['splits']['val']['images']} images. Visual inspection showed that 64-bit hashes could not separate "
+  "'same place' from 'similar-looking road'.")
+P("The method was revised to 256-bit hashes (16×16) with a threshold of 50 bits. Pairs near this threshold were "
+  "checked visually and still showed the same place at different moments (⟦fig:dhash16⟧). Groups larger than 2 % of the "
+  "data are placed in the training split, and the remaining groups fill 70/15/15 % splits in a seeded, repeatable "
+  "order. ⟦fig:groups⟧ confirms that the largest groups in the new countries each show a single location.")
+FIGURE("fig_dhash16_pairs.jpg", "Image pairs at different 256-bit dHash distances. Pairs up to about 50 bits often "
+       "show the same location photographed at a different moment.")
+FIGURE("fig_same_location_groups.jpg", "Members of the largest same-location groups in the United States and China "
+       "subsets. In the China groups the same cracks are visible.")
+sp = SUM["splits"]
+TABLE(["Split", "Images", "Without damage", *CODES],
+      [[s, N(sp[s]["images"]), N(sp[s]["images_without_boxes"]), *[N(sp[s]["instances"][c]) for c in CODES]]
+       for s in ("train", "val", "test")],
+      "Final dataset rdd_combined_v1 (India + China_MotorBike + United_States).", [2, 2, 3, 2, 2, 2, 2])
+res = SUM["settings"]["residual_similarity"]
+P(f"Grouping cannot prove that two images show different places, so the remaining similarity was measured instead of "
+  f"assumed away. No validation or test image lies within 50 bits of a training image, but "
+  f"{res['test']['share_within']['60'] * 100:.0f} % of test images lie within 60 bits. Some route overlap therefore "
+  "remains, and test scores, especially for India, may be somewhat optimistic. This is reported alongside every result.")
+FIGURE("fig_instances_per_split.png", "Class instances per split.")
+FIGURE("fig_label_check.jpg", "Visual check of converted labels on random training images. Boxes lie on visible "
+       "damage, and class shapes are plausible (tall D00, wide D10, broad D20 areas, compact D40).")
+
+# ----------------------------------------------------------------------------- 6 Architecture
+H("6. System Architecture")
+P("The system has two parts that share one Python code base (⟦fig:architecture⟧). An offline pipeline of command-line "
+  "scripts downloads and prepares data, trains and evaluates models, and deploys the chosen detector. An interactive "
+  "Streamlit application loads the deployed model, analyses uploaded photographs, stores inspections in an SQLite "
+  "database and produces reports. The application never trains models.")
+FIGURE("fig_architecture.png", "System architecture.")
+TABLE(["Package", "Responsibility"], [
+    ["src/data", "Remote archive access, VOC parsing, YOLO conversion, near-duplicate grouping, splits"],
+    ["src/processing", "Safe image loading; OpenCV operations with explanations; pipelines"],
+    ["src/ml", "Patch rules, HOG features, SVM model"],
+    ["src/detection", "Device selection with GPU self-test, training wrapper, inference"],
+    ["src/evaluation", "Box matching for error analysis"],
+    ["src/database", "SQLite schema and repository (parameterised queries)"],
+    ["src/inspection", "Inspection workflow; single source of limitation statements"],
+    ["src/reports", "Self-contained HTML report and CSV export"],
+    ["app.py, app_pages/", "Seven Streamlit pages"],
+], "Main code packages.", [4, 12])
+P("Design decisions that support trustworthy results:")
+BUL(["**Traceability.** Each saved inspection records a model version derived from the SHA-256 hash of the weights "
+     "file, plus the thresholds and device used.",
+     "**Separation of AI output and human input.** Detections cannot be edited; the user's location and notes are "
+     "stored separately.",
+     "**One source of limitation statements.** The app and every report draw their warnings from one module, so "
+     "they cannot drift apart.",
+     "**Privacy.** The app is bound to the local computer, sends no usage statistics, and processes images locally.",
+     "**Safety of inputs.** Uploads are validated by decoding their content; file names are never used as paths; "
+     "all SQL is parameterised; report text is HTML-escaped."])
+
+# ----------------------------------------------------------------------------- 7 Methodology
+H("7. Methodology")
+H("7.1 Digital image processing laboratory", 2)
+P("Twelve operations were implemented with OpenCV: grayscale conversion, CLAHE [9], Gaussian, median and bilateral "
+  "filtering, Canny edge detection [10], fixed/Otsu/adaptive thresholding, erosion, dilation, opening, closing and "
+  "region-of-interest cropping. Each operation carries its parameter ranges and a plain-language explanation, from "
+  "which the user interface builds its controls. The laboratory is kept separate from the detector: the detector "
+  "receives the original image, and no claim is made that any operation improves detection without a controlled "
+  "experiment.")
+H("7.2 Classical baseline: HOG + linear SVM", 2)
+P("Object-detection labels are not image-level labels, so the baseline is defined as a five-way patch classifier "
+  "(background, D00, D10, D20, D40) with explicit rules:")
+BUL(["**Positive patches:** a square centred on each kept box, with side equal to the longest box side plus 10 % "
+     "context. A square avoids stretching thin cracks, so their orientation is preserved.",
+     "**Background patches:** random squares in the lower half of the image (the road surface) that touch no "
+     "annotated box of any label, including excluded labels. One per image.",
+     "**Ambiguous regions:** squares that partly overlap any box are discarded, never relabelled.",
+     "**No leakage:** every patch inherits its source image's split."])
+hp = SVM["patch_summary"]["settings"]["hog"]
+P(f"Patches are resized to {hp['size']}×{hp['size']} pixels and described by HOG [4] ({hp['orientations']} "
+  f"orientations, {hp['pixels_per_cell']}×{hp['pixels_per_cell']}-pixel cells, {hp['cells_per_block']}×"
+  f"{hp['cells_per_block']}-cell blocks, L2-Hys normalisation: 1,764 features). A standardised linear SVM [5] "
+  "(scikit-learn [12], class weights balanced by frequency) is trained. The regularisation constant C is chosen "
+  f"by macro-F1 on the validation split from {sorted(float(c) for c in SVM['C_search_on_val'])}, and the test "
+  "split is used once. Macro-F1 weights every class equally, so rare classes count as much as common ones.")
+H("7.3 Deep-learning detector: YOLO11n with transfer learning", 2)
+P(f"The detector is Ultralytics YOLO11n [7] (about 2.6 million parameters), initialised with COCO-pretrained weights [8]. "
+  "This is transfer learning: low-level visual features learned on a large general dataset are reused, and only the "
+  "class-specific output layer starts from scratch for the four damage categories (6 of 499 weight tensors). Training "
+  "settings are listed in ⟦tab:train_cfg⟧.")
+TABLE(["Setting", "Value"], [
+    ["Image size", f"{ARGS['imgsz']} px"], ["Batch size", ARGS["batch"]], ["Epochs", ARGS["epochs"]],
+    ["Optimiser", "auto → AdamW (lr 0.00125, momentum 0.9), as logged"],
+    ["Augmentation", f"mosaic {ARGS['mosaic']} (off for last {ARGS['close_mosaic']} epochs), HSV jitter, "
+                     f"translate {ARGS['translate']}, scale {ARGS['scale']}, horizontal flip {ARGS['fliplr']}, "
+                     f"no vertical flip"],
+    ["Seed / deterministic", f"{ARGS['seed']} / {ARGS['deterministic']}"],
+    ["Device", "CPU (see Chapter 9)"],
+    ["Model selection", "best validation fitness; test split not used"],
+], "Detector training configuration (from the run's args.yaml).", [5, 11])
+H("7.4 Evaluation protocol", 2)
+P("The detector is evaluated once on the 2,172 held-out test images with standard object-detection metrics: "
+  "precision, recall, mAP at IoU 0.5 (mAP@50) and mAP averaged over IoU 0.5–0.95 (mAP@50–95). These are reported "
+  "overall, per class and per country. An error analysis at the application's operating threshold (confidence ≥ 0.25) "
+  "matches predictions to ground truth at IoU ≥ 0.5 and counts true positives, false alarms, missed damage and "
+  "class confusions, with galleries of the worst cases. The baseline uses classification metrics (per-class "
+  "precision, recall, F1, macro-F1 and a confusion matrix). Because the two models solve different tasks, their "
+  "numbers are never compared directly.")
+
+# ----------------------------------------------------------------------------- 8 Implementation
+H("8. Implementation", new_page=False)
+TABLE(["Component", "Technology (version used)"], [
+    ["Language", "Python 3.13.6"], ["Deep learning", f"PyTorch {version('torch')}, Ultralytics {version('ultralytics')}"],
+    ["Image processing", f"OpenCV {version('opencv-python-headless')}, scikit-image {version('scikit-image')}"],
+    ["Classical ML", f"scikit-learn {version('scikit-learn')}"], ["Data", f"NumPy {version('numpy')}, pandas {version('pandas')}"],
+    ["Application", f"Streamlit {version('streamlit')}, SQLite"], ["Testing", f"pytest {version('pytest')}"],
+    ["Version control", "Git, with tagged checkpoints"],
+], "Technology stack.", [5, 11])
+P("The application has seven pages: an overview; image analysis (upload, model and threshold selection, original and "
+  "annotated images side by side, counts and detections, saving); saved inspections (search, filter, edit notes, "
+  "delete with confirmation); reports (HTML and CSV); the image-processing laboratory; model evaluation (read from "
+  "saved result files); and model information and limitations.")
+P("Testing was carried out throughout development. About 200 automated tests cover configuration, device "
+  "selection (including a simulated unsupported GPU), image validation (corrupt, oversized and disguised files), "
+  "every image operation, annotation conversion, leakage-aware splitting, the resumable downloader, the HOG+SVM "
+  "pipeline, detection parsing and thresholds, empty detections, missing or corrupt weights, database operations "
+  "(including SQL-injection attempts), reports, and every application page rendered against a temporary database. "
+  "Slower smoke tests run real GPU/CPU code, a real one-epoch training run, a simulated crash-and-resume, and a "
+  "real model end to end. Several defects were found by these tests and fixed, as recorded in the project log.")
+
+# ----------------------------------------------------------------------------- 9 Experimental setup
+H("9. Experimental Setup", new_page=False)
+P("All experiments ran on the student's laptop: Intel Core i5-1035G1 (4 cores, 8 threads), 16 GB RAM and an "
+  "NVIDIA GeForce MX230 with 2 GB of memory, running Windows 11.")
+P("The GPU was verified to be supported by the installed PyTorch build. A timing trial nevertheless showed that "
+  "during sustained training the driver's software thermal control held the GPU at 139 MHz, its target temperature "
+  "being 75 °C, which the laptop already reaches at idle. Training on the GPU therefore took about 0.87 s per image, "
+  "against about 0.33 s on the CPU, so the detector was trained on the CPU (about 80–90 minutes per epoch). For "
+  "single-image inference the situation reverses: after a one-off warm-up the GPU needed about 142 ms per image and "
+  "the busy CPU about 286 ms. These measurements, and the decision not to change any system thermal setting, are "
+  "documented in the project files.")
+TABLE(["Measurement", "CPU", "GPU (MX230, throttled)"], [
+    ["Training, s per image (512 px, batch 8)", "≈ 0.33", "≈ 0.87"],
+    ["Inference, warm median per image (512 px)", "286 ms (CPU busy with training)", "142 ms"],
+], "Measured hardware performance (details in docs/phase5_training_timing.md).", [7, 4.5, 4.5])
+
+# ----------------------------------------------------------------------------- 10 Results
+H("10. Results and Discussion")
+H("10.1 Image-processing laboratory", 2)
+P("On real RDD2022 photographs, CLAHE clearly improved the visibility of a longitudinal crack to a human viewer "
+  "(⟦fig:crack_edges⟧). However, Canny edge detection responded mainly to buildings, cranes and vegetation, and captured "
+  "the faint crack only as short fragments. Adaptive thresholding segmented cloud edges, wall lettering and a vehicle "
+  "rather than low-contrast alligator cracking (⟦fig:dark_regions⟧). On a synthetic image, a 51-pixel adaptive-threshold window "
+  "turned a large pothole into a hollow ring, because its interior was no darker than its local neighbourhood; a "
+  "101-pixel window filled it.")
+P("These are qualitative observations on a few images, not a quantitative evaluation. They show why classical "
+  "operations alone cannot detect damage reliably in uncontrolled road scenes: they respond to any strong intensity "
+  "change, not specifically to damage. This motivates the learned models.")
+FIGURE("fig_processing_crack_edges.jpg", "Grayscale → CLAHE → Gaussian blur → Canny on a real photograph (India_006668).")
+FIGURE("fig_processing_dark_regions.jpg", "Median blur → adaptive threshold → opening → closing (India_008468): "
+       "background structures dominate.")
+H("10.2 Classical baseline (HOG + SVM)", 2)
+t = SVM["test"]
+P(f"The combined model was trained on {N(sum(SVM['patch_summary']['per_split']['train'].values()))} patches and "
+  f"tested once on {N(t['patches'])} patches. The best C on validation was {SVM['best_C']}; validation macro-F1 varied "
+  f"only between {min(v['val_macro_f1'] for v in SVM['C_search_on_val'].values()):.3f} and "
+  f"{max(v['val_macro_f1'] for v in SVM['C_search_on_val'].values()):.3f} across the grid. The test macro-F1 was "
+  f"{t['macro_f1']:.3f} and the accuracy {t['accuracy']:.3f} (⟦tab:svm_results⟧).")
+pc = t["per_class"]
+TABLE(["Class", "Precision", "Recall", "F1", "Test patches"],
+      [[k, f"{pc[k]['precision']:.2f}", f"{pc[k]['recall']:.2f}", f"{pc[k]['f1-score']:.2f}", N(int(pc[k]['support']))]
+       for k in ["background", *CODES]] + [["Macro average", "", "", f"{t['macro_f1']:.2f}", N(t["patches"])]],
+      "HOG + SVM test results (5-way patch classification).", [4, 3, 3, 3, 3])
+FIGURE("fig_hog_svm_f1.png", "F1 per class: India-only model on the India test split versus combined model on the "
+       "combined test split.")
+P(f"Adding the United States and China subsets made transverse cracks learnable: D10 F1 rose from "
+  f"{SVM_IN['test']['per_class']['D10']['f1-score']:.2f} (India-only model, 7 test patches) to "
+  f"{pc['D10']['f1-score']:.2f}. The lower overall D20 and D40 scores of the combined model are explained by the "
+  "per-country breakdown (⟦tab:svm_country⟧). On India's own test patches, the combined model performs almost exactly like "
+  "the India-only model, whereas D20 and D40 in the US and China test data are rare and hard.")
+TABLE(["Country", "Patches", "Accuracy", "background", *CODES],
+      [[c, N(v["patches"]), f"{v['accuracy']:.2f}", *[f"{v['per_class'][k]['f1']:.2f}" for k in ["background", *CODES]]]
+       for c, v in SVM_PC.items()],
+      "HOG + SVM per-country test F1 (classes with small support are unreliable).", [3.2, 1.8, 1.8, 2.2, 1.6, 1.6, 1.6, 1.6])
+P("The error analysis (⟦fig:svm_confusion⟧ and ⟦fig:svm_errors⟧) shows recurring patterns. Painted lane markings, a bike-lane symbol and a "
+  "vehicle tyre were classified as longitudinal cracks, because HOG encodes oriented edges and painted lines are "
+  "strong oriented edges. Alligator cracking was often confused with longitudinal cracking (24 % of D20 patches): "
+  "alligator cracking is made of crack lines, and downsampling large regions to 64×64 pixels blurs its mesh pattern. "
+  "Faint cracks were sometimes missed.")
+FIGURE("fig_hog_svm_confusion.png", "HOG + SVM test confusion matrix (counts and row-normalised recall).", 11)
+FIGURE("fig_hog_svm_errors.jpg", "Random misclassified test patches (true > predicted).", 15)
+H("10.3 Deep-learning detector (YOLO11n)", 2)
+if DET:
+    PENDING_NOTE("test_evaluation.json found. Write this section from it and rebuild.")
+else:
+    PENDING_NOTE("Training in progress. This section will report test-set precision, recall, mAP@50 and mAP@50–95 "
+                 "overall, per class and per country, precision–recall curves, the confusion matrix, the error analysis "
+                 "at confidence 0.25 with galleries, and measured inference speed.")
+H("10.4 Discussion", 2)
+PENDING_NOTE("Comparison of what each approach can and cannot do (without comparing classification and detection "
+             "numbers directly), per-country differences and domain shift, effect of class imbalance, and the residual "
+             "leakage caveat.")
+
+# ----------------------------------------------------------------------------- 11 Limitations
+H("11. Limitations and Ethical Considerations")
+P(DISCLAIMER, italic=True)
+TABLE(["Limitation", "Explanation"], [[k, v] for k, v in LIMITATIONS], "Engineering limitations shown in the "
+      "application and in every report.", [4.5, 11.5])
+P("Further limitations of this study:")
+BUL(["**Data domain.** Training and test data come from India, China and the United States. Cameras, road types, "
+     "lighting and traffic in Pakistan may differ, and no Pakistani test set was available.",
+     "**Residual similarity.** Same-route images were grouped, but some overlap between training and test "
+     "locations remains (Section 5.4).",
+     "**Label quality.** Boxes are coarse and some are loose; unannotated damage may exist.",
+     "**Hardware.** The available hardware limited the detector to a nano-sized model at 512 px.",
+     "**Licensing.** RDD2022 is CC BY 4.0 and requires attribution. The United States images carry a Google "
+     "watermark and appear to be Street View imagery, which may carry additional terms for public display. "
+     "Ultralytics YOLO is licensed under AGPL-3.0.",
+     "**Privacy.** Road photographs may show people and vehicle number plates. The application processes images "
+     "locally and stores only inspections the user chooses to save.",
+     "**Over-trust.** A confident-looking box can still be wrong. The interface repeats the disclaimer on every result "
+     "and states that confidence is not a calibrated probability."])
+
+H("12. Conclusion and Future Work", new_page=False)
+PENDING_NOTE("Written after the detector results. Planned future work: a properly collected and annotated Pakistani "
+             "test set; larger models or image sizes on adequate hardware; confidence calibration; severity estimation "
+             "with engineer-annotated data; road-section history (portfolio edition).")
+
+# ----------------------------------------------------------------------------- References
+H("References")
+refs_md = (ROOT / "docs" / "report" / "references.md").read_text(encoding="utf-8")
+for line in refs_md.splitlines():
+    if line.startswith("| [") and "]" in line:
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        ref = cells[1].replace("*", "")
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(1)
+        p.paragraph_format.first_line_indent = Cm(-1)
+        p.add_run(cells[0] + " ").bold = True
+        p.add_run(ref).font.size = Pt(10)
+
+page_numbers()
+n_refs = resolve_references()
+doc.save(OUT)
+print(f"Saved {OUT}  ({fig_no[0]} figures, {tab_no[0]} tables, {n_refs} cross-references resolved)")

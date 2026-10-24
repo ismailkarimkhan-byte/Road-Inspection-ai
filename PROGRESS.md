@@ -16,11 +16,20 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 5 — YOLO detector | **In progress**: training wrapper + resume implemented and smoke-tested; timing trials done (GPU thermally throttled; CPU ~61 min/epoch est.); full run awaiting decision |
 | Detector evaluation / deployment scripts | Tested (unit + pipeline check on trial weights); awaiting the real model |
 | Docs: DL methodology, architecture, install/testing, report and slide outlines, demo script | Implemented (drafts; results sections pending) |
+| Academic report (.docx) | **Draft**: chapters 1–9, 10.1–10.2, 11 and references written; 10.3–10.4, abstract and conclusion pending detector results. Title still awaits instructor approval. |
+| References | **Verified** (14) |
+| Slides (.pptx) | Not started (outline only) |
 | Phase 6 — Streamlit app, SQLite, reports | **Tested**: 7 pages render headlessly (AppTest, temp DB); inference/DB/service/report modules unit-tested; real-model end-to-end smoke test passes (trial weights); app checked in the browser. **Not yet verified with the real trained detector**, and upload flow not exercised in a browser (tool limitation). |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-25 — References verified; report draft (.docx)
+- All references verified via Crossref, arXiv, JMLR, NeurIPS, Ultralytics docs and the original dHash post (`docs/report/references.md`). RDD2022 is now cited as *Geoscience Data Journal* (2024, doi 10.1002/gdj3.260).
+- `scripts/make_report_figures.py`: figures from saved data (palette validated with the dataviz validator; value labels on all bars).
+- `scripts/build_report.py` → `docs/report/Road_Inspection_Report_DRAFT.docx` (20 pages). All numbers are read from result files at build time; figure/table references auto-numbered; detector results, discussion, abstract and conclusion marked [PENDING]. Rendered via Word → PDF and checked page by page (fixed a blank page, an oversized figure, half-empty chapter pages).
+- Docs-only tools: python-docx 1.2.0, PyMuPDF 2.0 (`requirements-docs.txt`).
 
 ### 2026-10-25 — Evaluation tooling and documentation (training running)
 - `scripts/evaluate_detector.py` (test metrics overall/per country/per class, error analysis at the app threshold, galleries) and `scripts/deploy_detector.py` (requires full evaluation, backs up the previous model). Pipeline-checked on 30 images with trial weights, saved as `test_evaluation_partial.json` (marked non-reportable).

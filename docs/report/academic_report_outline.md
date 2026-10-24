@@ -31,7 +31,14 @@ Given a road photograph, (a) detect and localise visible damage of four RDD2022 
 
 **Out of scope:** severity rating, physical measurement, structural assessment, validated performance on Pakistani roads.
 
-## 4. Related work (to write; candidate sources)
+## 4. Related work
+
+**All references were verified on 2026-10-25. See `docs/report/references.md`.** Key changes from the original list:
+- RDD2022 is now formally published in *Geoscience Data Journal* (2024, doi 10.1002/gdj3.260); cite that rather than only the arXiv preprint.
+- YOLO11 is cited as Jocher & Qiu (2024) software v11.0.0, as recommended by Ultralytics.
+- PyTorch, scikit-learn and scikit-image were added.
+
+The table below is the original draft list, kept for history.
 | Topic | Source | Status |
 |---|---|---|
 | RDD2022 dataset and CRDDC'2022 | Arya, D., Maeda, H., Ghosh, S. K., Toshniwal, D., Sekimoto, Y. (2022). *RDD2022: A multi-national image dataset for automatic road damage detection.* arXiv:2209.08538 | ✔ arXiv ID, authors and dataset DOI checked via figshare metadata; ☐ re-check title wording |
