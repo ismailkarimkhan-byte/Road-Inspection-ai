@@ -14,11 +14,20 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
 | Phase 5 — YOLO detector | **In progress**: training wrapper + resume implemented and smoke-tested; timing trials done (GPU thermally throttled; CPU ~61 min/epoch est.); full run awaiting decision |
+| Detector evaluation / deployment scripts | Tested (unit + pipeline check on trial weights); awaiting the real model |
+| Docs: DL methodology, architecture, install/testing, report and slide outlines, demo script | Implemented (drafts; results sections pending) |
 | Phase 6 — Streamlit app, SQLite, reports | **Tested**: 7 pages render headlessly (AppTest, temp DB); inference/DB/service/report modules unit-tested; real-model end-to-end smoke test passes (trial weights); app checked in the browser. **Not yet verified with the real trained detector**, and upload flow not exercised in a browser (tool limitation). |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-25 — Evaluation tooling and documentation (training running)
+- `scripts/evaluate_detector.py` (test metrics overall/per country/per class, error analysis at the app threshold, galleries) and `scripts/deploy_detector.py` (requires full evaluation, backs up the previous model). Pipeline-checked on 30 images with trial weights, saved as `test_evaluation_partial.json` (marked non-reportable).
+- `src/evaluation/matching.py` with tests; evaluation page shows test results.
+- Docs: `methodology_deep_learning.md` (results pending), `architecture.md` (Mermaid diagrams), `installation_and_testing.md`, `report/academic_report_outline.md`, `presentation/slides_outline.md`, `demo_script.md`.
+- **Correction:** the India excluded-box count was previously stated as 2,233; the correct figure is 1,372 (1,649 combined incl. 277 `Repair`). Fixed in dataset.md, DECISIONS.md and the outlines.
+- Tests: 193 unit + 7 smoke.
 
 ### 2026-10-25 — Full detector training started; Phase 6 app
 - Full CPU training started 01:22 (`models/detector/runs/combined_v1_yolo11n_512_cpu_e20`, 20 epochs, 512 px, batch 8). Observed 3.4–3.6 s/batch while other work ran, so ~75 min/epoch and ~25–27 h total estimated. Log: `outputs/logs/train_full.log`. Resume: `scripts/train_detector.py --resume <run folder>`.

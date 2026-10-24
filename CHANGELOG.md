@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added — 2026-10-25 (evaluation tooling, documentation)
+- `scripts/evaluate_detector.py`, `scripts/deploy_detector.py`, `scripts/benchmark_inference.py`, `src/evaluation/matching.py`.
+- Docs: deep-learning methodology, architecture, installation/testing guide, report outline, slide outline, demo script.
+
+### Fixed — 2026-10-25
+- Documented India excluded-box count corrected from 2,233 to 1,372 (arithmetic error; data and code were unaffected).
+- Detector warm-up on load (first analysis no longer includes ~14 s start-up).
+
 ### Added — 2026-10-25 (Phases 5–6)
 - YOLO training wrapper with `--resume`; GPU/CPU timing trials (docs/phase5_training_timing.md).
 - Streamlit app (`app.py`, `app_pages/`): overview, analysis, saved inspections, reports, processing lab, evaluation, model & limitations.

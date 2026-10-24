@@ -53,7 +53,7 @@ Labels present (boxes):
 | D50 | 28 | excluded |
 | D0w0 | 1 | excluded (apparent typo; **not** relabelled) |
 
-**Class decision (D-009):** the official RDD2022 label map (`label_map.pbtxt`) defines only D00, D10, D20 and D40, so only these are kept. The other labels appear to come from earlier RDD releases (in RDD2020 terminology they include construction joints, blurred markings and manholes). We have not verified their exact definitions for this release, so we do not use them. Excluded boxes are counted (2,233), not silently dropped. An image whose boxes are all excluded becomes a background image.
+**Class decision (D-009):** the official RDD2022 label map (`label_map.pbtxt`) defines only D00, D10, D20 and D40, so only these are kept. The other labels appear to come from earlier RDD releases (in RDD2020 terminology they include construction joints, blurred markings and manholes). We have not verified their exact definitions for this release, so we do not use them. Excluded boxes are counted (India: 1,372; source `summary.json` `excluded_by_class`), not silently dropped. An image whose boxes are all excluded becomes a background image.
 
 Damage is small relative to the frame. Median box area as a fraction of the image: D40 0.9 %, D00 1.7 %, D10 1.8 %, D20 9.6 %.
 

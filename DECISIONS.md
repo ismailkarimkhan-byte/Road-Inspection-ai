@@ -9,7 +9,7 @@ India has only 68 D10 boxes. A remote XML scan ranked the candidates by D10 per 
 On India, the best C (0.001) was the smallest value tried, and C=1 took 16 min while scoring worst. The script now warns if the best C lies at the edge of the grid.
 
 ## D-009 — Keep only D00/D10/D20/D40; exclude other labels with counts (2026-10-23, Implemented)
-India XMLs contain 10 labels. Only the four in the official `label_map.pbtxt` are used. 2,233 excluded boxes (D44, D01, D43, D11, D50, and one `D0w0`) are counted in `summary.json`. `D0w0` is not relabelled to D00, because that would be a guess.
+India XMLs contain 10 labels. Only the four in the official `label_map.pbtxt` are used. 1,372 excluded India boxes (D44 1,062, D01 179, D43 57, D11 45, D50 28, `D0w0` 1) are counted in `summary.json`; with China_MotorBike's 277 `Repair` boxes the combined total is 1,649. (Corrected 2026-10-25: an earlier figure of 2,233 was an arithmetic error.) `D0w0` is not relabelled to D00, because that would be a guess.
 
 ## D-010 — 256-bit dHash, threshold 50, groups kept within one split (2026-10-23, Implemented)
 64-bit hashes chained unrelated images into a 1,495-image group. Visual checks showed same-place pairs up to ~50/256 bits. Large groups (> 2 %) go to train. Residual similarity is measured and reported, not assumed zero. Details: docs/dataset.md §5.
