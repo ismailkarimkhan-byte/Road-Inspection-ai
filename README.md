@@ -3,7 +3,7 @@
 University project for **DSCS-453 Artificial Neural Network & Deep Learning**, The Islamia University of Bahawalpur (Department of Data Science).
 Student: Ismail Karim Khan · Instructor: M. Sohail Sajid.
 
-> **Status:** early development (Phase 1 — environment and scaffold). See [PROGRESS.md](PROGRESS.md).
+> **Status:** University Edition in development: dataset, image-processing lab, HOG+SVM baseline and app are built; the detector is training. See [PROGRESS.md](PROGRESS.md).
 > The working title is pending instructor approval.
 
 The system combines four subjects:
@@ -40,6 +40,23 @@ $env:PIP_CACHE_DIR = "$PWD\.pip-cache"      # keeps the pip cache off drive C:
 ```
 
 This prints package versions and runs a real computation on the GPU. If the GPU is unusable the project automatically falls back to the CPU.
+
+### Run the application
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open http://localhost:8501. The app is bound to this computer only, sends no usage statistics, and processes images locally. It never trains models. If no trained detector exists yet, the Analyse page explains how to provide one, and the other pages still work.
+
+Pages: Overview · Analyse road image · Saved inspections · Reports (HTML/CSV) · Image-processing lab · Model evaluation · Model & limitations.
+
+### Train the detector (separately from the app)
+
+```powershell
+.\.venv\Scripts\python.exe scripts\train_detector.py --dataset rdd_combined_v1 --epochs 20 --imgsz 512 --batch 8 --device cpu
+.\.venv\Scripts\python.exe scripts\train_detector.py --resume models\detector\runs\<run name>   # after an interruption
+```
 
 ### Run the tests
 

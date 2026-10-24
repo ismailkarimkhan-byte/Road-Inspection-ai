@@ -1,0 +1,17 @@
+# Project-level Streamlit settings (applies only when run from this folder).
+
+[browser]
+# Do not send anonymous usage statistics to Streamlit.
+gatherUsageStats = false
+
+[server]
+# Only reachable from this computer, not from other devices on the network.
+address = "localhost"
+port = 8501
+# Matches images.max_file_mb in config/default.yaml.
+maxUploadSize = 20
+headless = true
+
+[theme]
+base = "light"
+primaryColor = "#1f6f8b"

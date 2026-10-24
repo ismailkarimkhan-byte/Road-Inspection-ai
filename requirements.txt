@@ -15,5 +15,4 @@ torch==2.14.1+cu126
 torchvision==0.29.1+cu126
 ultralytics==8.4.184
 pytest==9.1.1
-# Stage 5 (Phase 6) — added when the app is built:
-# streamlit
+streamlit==1.66.1

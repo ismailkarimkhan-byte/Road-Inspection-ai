@@ -7,6 +7,7 @@ matter which folder it is launched from.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -60,9 +61,17 @@ def resolve_path(value: str | Path, root: Path = PROJECT_ROOT) -> Path:
     return p if p.is_absolute() else (root / p).resolve()
 
 
+CONFIG_ENV_VAR = "ROAD_AI_CONFIG"
+
+
 def load_config(path: str | Path | None = None, root: Path = PROJECT_ROOT) -> Config:
-    """Load and validate a YAML configuration file."""
-    cfg_path = Path(path) if path is not None else DEFAULT_CONFIG_PATH
+    """Load and validate a YAML configuration file.
+
+    Precedence: explicit ``path`` → ``ROAD_AI_CONFIG`` environment variable → config/default.yaml.
+    (The environment variable lets tests point the app at temporary folders.)
+    """
+    env = os.environ.get(CONFIG_ENV_VAR)
+    cfg_path = Path(path) if path is not None else (Path(env) if env else DEFAULT_CONFIG_PATH)
     if not cfg_path.is_file():
         raise ConfigError(f"Configuration file not found: {cfg_path}")
     try:

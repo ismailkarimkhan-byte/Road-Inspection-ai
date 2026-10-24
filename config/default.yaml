@@ -25,10 +25,12 @@ device:
   preference: auto
 
 detection:
+  # Deployed model. Copy a run's weights/best.pt here once it has been evaluated.
   weights: models/detector/best.pt
   confidence_threshold: 0.25
   iou_threshold: 0.45
-  imgsz: 640
+  imgsz: 512          # must match the training image size
+  inspections_dir: outputs/inspections
 
 training:
   # Conservative defaults for a 2 GB MX230; adjust after measurement.

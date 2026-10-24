@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added — 2026-10-25 (Phases 5–6)
+- YOLO training wrapper with `--resume`; GPU/CPU timing trials (docs/phase5_training_timing.md).
+- Streamlit app (`app.py`, `app_pages/`): overview, analysis, saved inspections, reports, processing lab, evaluation, model & limitations.
+- Inference module, SQLite inspection repository (schema v1), inspection service, HTML/CSV reports, shared limitations text.
+- `ROAD_AI_CONFIG` environment variable for alternative configuration (used by tests).
+
 ### Added — 2026-10-23 (Phases 2–3)
 - RDD2022 range-request downloader (parallel, resumable, CRC-verified); remote XML class scanner.
 - VOC parser and YOLO converter; preparation pipeline with manifest, summary and leakage report.

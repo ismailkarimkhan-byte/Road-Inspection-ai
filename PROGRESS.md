@@ -14,11 +14,17 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
 | Phase 5 — YOLO detector | **In progress**: training wrapper + resume implemented and smoke-tested; timing trials done (GPU thermally throttled; CPU ~61 min/epoch est.); full run awaiting decision |
-| Phase 6 — Streamlit app, SQLite, reports | Not started |
+| Phase 6 — Streamlit app, SQLite, reports | **Tested**: 7 pages render headlessly (AppTest, temp DB); inference/DB/service/report modules unit-tested; real-model end-to-end smoke test passes (trial weights); app checked in the browser. **Not yet verified with the real trained detector**, and upload flow not exercised in a browser (tool limitation). |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-25 — Full detector training started; Phase 6 app
+- Full CPU training started 01:22 (`models/detector/runs/combined_v1_yolo11n_512_cpu_e20`, 20 epochs, 512 px, batch 8). Observed 3.4–3.6 s/batch while other work ran, so ~75 min/epoch and ~25–27 h total estimated. Log: `outputs/logs/train_full.log`. Resume: `scripts/train_detector.py --resume <run folder>`.
+- Streamlit 1.66.1 installed; `.streamlit/config.toml` disables usage statistics and binds to localhost.
+- Built inference (`src/detection/inference.py`), SQLite repository (`src/database/`), inspection service, shared limitations text, HTML/CSV reports, UI helpers, 7 pages. `ROAD_AI_CONFIG` env var lets tests use temporary folders.
+- Tests: 178 unit (incl. headless page tests) + 7 smoke (incl. real-model end-to-end).
 
 ### 2026-10-23 — Phase 5 timing trials
 - `src/detection/train.py` + `scripts/train_detector.py` (config-driven, `--resume`); unit tests + smoke tests (real 1-epoch CPU training; real crash-and-resume).
@@ -47,4 +53,6 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-User decision on the full detector run (docs/phase5_training_timing.md): CPU ~20 epochs (~20 h, resumable) is the recommended default. Meanwhile, Phase 6 (Streamlit app, SQLite, reports) can be built in parallel, since it is light on CPU.
+1. Monitor training (`outputs/logs/train_full.log`); resume if interrupted.
+2. When done: test-set evaluation script (mAP per class, per country, speed), error analysis, copy best.pt → `models/detector/best.pt` with a manifest, re-verify the app with the real model.
+3. Then: academic report, slides, demo script (Phase 7).
