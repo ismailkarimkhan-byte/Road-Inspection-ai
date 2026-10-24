@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 
 from src.ml.patches import BACKGROUND
@@ -36,13 +38,37 @@ else:
         hist = s["history"].set_index("epoch")
         st.line_chart(hist[["metrics/mAP50(B)", "metrics/mAP50-95(B)"]])
     if final_eval:
-        st.subheader("Test-set evaluation")
-        st.json(final_eval, expanded=False)
+        st.subheader("Test-set evaluation (held-out data, evaluated once)")
+        o = final_eval["overall"]
+        c = st.columns(4)
+        c[0].metric("Precision (test)", f"{o['precision']:.3f}")
+        c[1].metric("Recall (test)", f"{o['recall']:.3f}")
+        c[2].metric("mAP@50 (test)", f"{o['mAP50']:.3f}")
+        c[3].metric("mAP@50–95 (test)", f"{o['mAP50_95']:.3f}")
+        st.caption(f"{final_eval['images']} test images · device {final_eval['device']['device']} · "
+                   f"inference {o['speed_ms_per_image'].get('inference', float('nan')):.0f} ms/image")
+        st.dataframe([{"Class": k, **v} for k, v in o["per_class"].items()], hide_index=True)
+        st.markdown("**Per country**")
+        st.dataframe([{"Country": k, "Images": v["images"], "mAP@50": v["mAP50"], "mAP@50–95": v["mAP50_95"],
+                       "Precision": v["precision"], "Recall": v["recall"]}
+                      for k, v in final_eval["per_country"].items()], hide_index=True)
+        ea = final_eval["error_analysis"]
+        st.markdown(f"**Error analysis at confidence ≥ {ea['confidence_threshold']}** (IoU ≥ 0.5 counts as a match)")
+        st.dataframe([{"Class": k, **v} for k, v in ea["per_class"].items()], hide_index=True)
+        if ea["class_confusions_gt_to_pred"]:
+            st.write("Class confusions (true → predicted):", ea["class_confusions_gt_to_pred"])
+        plots = run / "test_eval" / "all"
+        for img, cap in (("confusion_matrix_normalized.png", "Confusion matrix (test)"),
+                         ("BoxPR_curve.png", "Precision–recall curve (test)")):
+            if (plots / img).is_file():
+                st.image(str(plots / img), caption=cap)
+        for g in ea["galleries"]:
+            if Path(g).is_file():
+                st.image(g, caption=Path(g).stem.replace("_", " ") + " (green = ground truth, red = prediction)")
     else:
-        st.info("Test-set evaluation not yet run for this model.")
-    for img in ("confusion_matrix_normalized.png", "PR_curve.png", "results.png"):
-        if (run / img).is_file():
-            st.image(str(run / img), caption=img)
+        st.info("Test-set evaluation not yet run for this model (`scripts/evaluate_detector.py`).")
+    if (run / "results.png").is_file():
+        st.image(str(run / "results.png"), caption="Training curves")
 
 st.header("Classical ML baseline: HOG + linear SVM")
 svm_dir = latest_dir(cfg.path("models") / "hog_svm", "rdd_combined")

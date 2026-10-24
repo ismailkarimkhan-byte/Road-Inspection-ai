@@ -60,6 +60,31 @@ def test_analyse_without_weights_explains_what_to_do(temp_app):
     assert any("No detector weights" in e.value for e in at.error)
 
 
+def test_evaluation_page_shows_test_results(temp_app):
+    import json
+
+    import pandas as pd
+    from streamlit.runtime.caching import cache_resource
+    cache_resource.clear()
+    run = temp_app / "models" / "detector" / "runs" / "full_run"
+    run.mkdir(parents=True)
+    pd.DataFrame({"epoch": [1, 2], "metrics/precision(B)": [.3, .4], "metrics/recall(B)": [.2, .3],
+                  "metrics/mAP50(B)": [.2, .3], "metrics/mAP50-95(B)": [.1, .15]}).to_csv(run / "results.csv", index=False)
+    pc = {"D00": {"precision": .5, "recall": .4, "mAP50": .45, "mAP50_95": .2}}
+    ea_pc = {"D00": {"tp": 3, "fp": 1, "fn": 2, "precision": .75, "recall": .6, "f1": .667}}
+    (run / "test_evaluation.json").write_text(json.dumps({
+        "images": 10, "device": {"device": "cpu"},
+        "overall": {"precision": .5, "recall": .4, "mAP50": .45, "mAP50_95": .2, "per_class": pc,
+                    "speed_ms_per_image": {"inference": 60.0}},
+        "per_country": {"India": {"images": 10, "precision": .5, "recall": .4, "mAP50": .45, "mAP50_95": .2}},
+        "error_analysis": {"confidence_threshold": .25, "per_class": ea_pc,
+                           "class_confusions_gt_to_pred": {"D20->D00": 2}, "galleries": []}}), encoding="utf-8")
+    at = _run("evaluation")
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [m.label for m in at.metric]
+    assert "mAP@50 (test)" in labels and "mAP@50 (val)" in labels
+
+
 def test_disclaimer_shown_on_inspection_pages(temp_app):
     from streamlit.runtime.caching import cache_resource
     cache_resource.clear()
