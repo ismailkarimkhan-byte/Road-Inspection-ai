@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added — 2026-10-27
+- Trained YOLO11n detector (20 epochs), test evaluation results, deployed model `best-9d223a2c6364`.
+- Detector results in docs/methodology_deep_learning.md §7; KI-018 (India performance), KI-019 (pothole recall).
+
 ### Added — 2026-10-25 (evaluation tooling, documentation)
 - `scripts/evaluate_detector.py`, `scripts/deploy_detector.py`, `scripts/benchmark_inference.py`, `src/evaluation/matching.py`.
 - Docs: deep-learning methodology, architecture, installation/testing guide, report outline, slide outline, demo script.

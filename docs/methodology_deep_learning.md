@@ -1,6 +1,6 @@
 # Methodology — Deep-Learning Road-Damage Detector (YOLO11n)
 
-**Status:** Training in progress (started 2026-10-25 01:22). The method below is final. **Results (§7) are filled only from `test_evaluation.json` after training.**
+**Status:** **Verified.** Trained (20 epochs), evaluated once on the test split, and deployed (2026-10-27). Results are in §7.
 
 ## 1. Task
 
@@ -68,9 +68,59 @@ The application never trains. Training runs only through `scripts/train_detector
 - Due to residual same-route similarity (docs/dataset.md §5), the India test result may be optimistic.
 - Nothing here measures performance on Pakistani roads.
 
-## 7. Results
+## 7. Results (test split, evaluated once on 2026-10-27; source `models/detector/runs/combined_v1_yolo11n_512_cpu_e20/test_evaluation.json`)
 
-*To be filled from `models/detector/runs/combined_v1_yolo11n_512_cpu_e20/test_evaluation.json` after training.*
+**Training:** 20/20 epochs, 25 Oct 01:22 → 23:06 (≈ 21 h of compute; one laptop sleep, no restarts). The best epoch, by validation mAP50–95, was **epoch 20** (val P 0.565, R 0.495, mAP50 0.518, mAP50–95 0.263). Validation mAP50 rose from 0.124 at epoch 1 to 0.518 at epoch 20 and was still rising slowly.
+
+**Deployed model:** `best-9d223a2c6364` (SHA-256 9d223a2c6364…), `models/detector/deployed.json`.
+
+### 7.1 Overall and per class (2,172 test images, 3,540 boxes; NMS IoU 0.7, conf ≥ 0.001)
+
+| Class | Precision | Recall | mAP@50 | mAP@50–95 |
+|---|---|---|---|---|
+| D00 longitudinal | 0.571 | 0.609 | 0.603 | 0.333 |
+| D10 transverse | 0.503 | 0.594 | 0.553 | 0.260 |
+| D20 alligator | 0.580 | 0.492 | 0.527 | 0.258 |
+| D40 pothole | 0.543 | 0.264 | 0.325 | 0.129 |
+| **All** | **0.549** | **0.489** | **0.502** | **0.245** |
+
+The test mAP50 (0.502) is close to the validation mAP50 at the selected epoch (0.518), so the epoch selection did not overfit the validation set noticeably.
+
+### 7.2 Per country
+
+| Country | Images | P | R | mAP@50 | mAP@50–95 | mAP@50: D00 / D10 / D20 / D40 |
+|---|---|---|---|---|---|---|
+| China_MotorBike | 308 | 0.686 | 0.646 | **0.688** | 0.386 | 0.697 / 0.647 / 0.691 / 0.715 |
+| United_States | 807 | 0.447 | 0.399 | 0.427 | 0.215 | 0.634 / 0.530 / 0.532 / 0.011 (12 boxes) |
+| India | 1,057 | 0.350 | 0.273 | **0.269** | 0.110 | 0.264 / 0.012 (7 boxes) / 0.483 / 0.316 |
+
+India, the subset closest to Pakistani conditions, is the hardest. Classes with very few test boxes (India D10, US D40) are unreliable.
+
+### 7.3 Error analysis at the app threshold (conf ≥ 0.25, match if IoU ≥ 0.5 and same class)
+
+| Class | TP | FP | FN | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| D00 | 1,019 | 517 | 799 | 0.663 | 0.561 | 0.608 |
+| D10 | 441 | 314 | 327 | 0.584 | 0.574 | 0.579 |
+| D20 | 232 | 130 | 240 | 0.641 | 0.492 | 0.556 |
+| D40 | 117 | 63 | 365 | 0.650 | 0.243 | 0.354 |
+
+- **Class confusions are rare** (53 in total; the most common is D20→D00 with 20). Most errors are **misses or extra boxes**, not wrong classes.
+- **Potholes are most often missed** (365 of 482). In India alone, 343 of 444 D40 boxes were missed.
+- **Qualitative review of the 24 gallery images** (`test_eval/errors/`):
+  - Many of the most confident "false alarms" lie on visible cracks, but with a different box extent from the annotation, e.g. one long box where the annotator drew short pieces (China_MotorBike_000598, 001738), or overlapping the label with IoU < 0.5 (India_000917, 002321).
+  - Some are true errors on road markings (crosswalk, China_MotorBike_001844).
+  - Missed damage is dominated by small, distant potholes in Indian dashcam frames (India_007147, 004345, 009009), and by many small annotated boxes covered by one large prediction (India_008597).
+
+  This is an observation on a small sample, not a measured rate.
+
+### 7.4 Speed
+
+Ultralytics validation on the GPU (MX230, thermally throttled): 2.9 ms preprocessing + **98 ms inference** + 4.8 ms NMS per image at 512 px. App benchmark with trial weights (§6 of docs/phase5_training_timing.md): warm median 142 ms GPU / 286 ms busy CPU. Re-measure with the final model before quoting in the report.
+
+### 7.5 Informal check on a Pakistani-looking road photo (not evidence)
+
+A user-supplied photo of unknown provenance (`outputs/informal_tests/rickshaw_road.jpg`; not committed) shows severe surface break-up with loose aggregate. The model produced one D20 box at 0.31 over the broken lower area and missed the edge crack and the central broken patch; at threshold 0.5 it produced none. This illustrates the domain-shift limitation. It is **not** a validation result.
 
 ## 8. Limitations
 

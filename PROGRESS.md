@@ -13,7 +13,7 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 4 — HOG + SVM baseline | **Verified**: trained and evaluated; test macro-F1 0.56 (5-way patch classification); per-country + error analysis in `docs/methodology_classical_ml.md` |
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
-| Phase 5 — YOLO detector | **In progress**: training wrapper + resume implemented and smoke-tested; timing trials done (GPU thermally throttled; CPU ~61 min/epoch est.); full run awaiting decision |
+| Phase 5 — YOLO detector | **Verified**: 20 epochs trained (CPU), test-evaluated once (mAP50 0.502, mAP50–95 0.245; India 0.269), deployed as `best-9d223a2c6364`; app checked end to end in the browser with the real model |
 | Detector evaluation / deployment scripts | Tested (unit + pipeline check on trial weights); awaiting the real model |
 | Docs: DL methodology, architecture, install/testing, report and slide outlines, demo script | Implemented (drafts; results sections pending) |
 | Academic report (.docx) | **Draft**: chapters 1–9, 10.1–10.2, 11 and references written; 10.3–10.4, abstract and conclusion pending detector results. Title still awaits instructor approval. |
@@ -24,6 +24,12 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-27 — Detector trained, evaluated and deployed
+- Training finished 25 Oct 23:06 (20/20 epochs; best = epoch 20, val mAP50 0.518). One laptop sleep (no loss), no restarts.
+- Test evaluation (2,172 images, GPU): P 0.549, R 0.489, **mAP50 0.502, mAP50–95 0.245**. Per country mAP50: China 0.688, US 0.427, **India 0.269**. Weakest class: D40 (recall 0.24 at conf 0.25). Few class confusions; errors are mostly misses/extra boxes. Details in docs/methodology_deep_learning.md §7.
+- Deployed via `scripts/deploy_detector.py` → `models/detector/best.pt` + `deployed.json`.
+- App verified in the browser with the real model: evaluation page shows test results; upload of the user's rickshaw-road photo (informal, provenance unknown) → 1 × D20 at 0.31, edge crack missed. Nothing saved to the real DB.
 
 ### 2026-10-25 — References verified; report draft (.docx)
 - All references verified via Crossref, arXiv, JMLR, NeurIPS, Ultralytics docs and the original dHash post (`docs/report/references.md`). RDD2022 is now cited as *Geoscience Data Journal* (2024, doi 10.1002/gdj3.260).
@@ -71,6 +77,7 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-1. Monitor training (`outputs/logs/train_full.log`); resume if interrupted.
-2. When done: test-set evaluation script (mAP per class, per country, speed), error analysis, copy best.pt → `models/detector/best.pt` with a manifest, re-verify the app with the real model.
-3. Then: academic report, slides, demo script (Phase 7).
+1. Fill report §10.3–10.4, abstract and conclusion from `test_evaluation.json`; add detector figures (PR curve, confusion matrix, error galleries); rebuild the .docx.
+2. Re-measure app inference speed with the final model (training stopped).
+3. Build the PowerPoint slides; finalise the demo script with chosen test images.
+4. Final completion checklist and tag `v1.0-university`.
