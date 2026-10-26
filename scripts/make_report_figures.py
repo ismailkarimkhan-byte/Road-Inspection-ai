@@ -153,6 +153,57 @@ def fig_architecture(out: Path) -> None:
     plt.close(fig)
 
 
+DET_RUN = "combined_v1_yolo11n_512_cpu_e20"
+
+
+def fig_detector_per_country(cfg, out: Path) -> None:
+    ev_path = cfg.path("models") / "detector" / "runs" / DET_RUN / "test_evaluation.json"
+    if not ev_path.is_file():
+        return
+    ev = json.loads(ev_path.read_text())
+    countries = ["China_MotorBike", "United_States", "India"]
+    codes = list(CLASS_COLORS)
+    values = {k: {c: ev["per_country"][c]["per_class"].get(k, {}).get("mAP50", 0.0) for c in countries} for k in codes}
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    grouped(ax, countries, codes, values, CLASS_COLORS, fmt="{:.2f}")
+    for i, c in enumerate(countries):
+        ax.annotate(f"all classes: {ev['per_country'][c]['mAP50']:.2f}", (i, 0.93), ha="center", fontsize=8.5, color=TEXT)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("mAP@50 (test)")
+    ax.set_title("YOLO11n test mAP@50 per country and class", loc="left", color=TEXT, fontsize=11)
+    ax.legend(frameon=False, ncol=4, loc="upper left", bbox_to_anchor=(0, 0.9), fontsize=9)
+    fig.text(0.01, 0.01, "India D10 (7 boxes) and US D40 (12 boxes) have too few test instances to be reliable.",
+             fontsize=8, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(out / "fig_detector_per_country.png")
+    plt.close(fig)
+
+
+def fig_training_curve(cfg, out: Path) -> None:
+    import pandas as pd
+    csv = cfg.path("models") / "detector" / "runs" / DET_RUN / "results.csv"
+    if not csv.is_file():
+        return
+    df = pd.read_csv(csv)
+    df.columns = [c.strip() for c in df.columns]
+    fig, ax = plt.subplots(figsize=(7.5, 3.2))
+    for col, label, color in (("metrics/mAP50(B)", "mAP@50", CLASS_COLORS["D00"]),
+                              ("metrics/mAP50-95(B)", "mAP@50–95", CLASS_COLORS["D10"])):
+        ax.plot(df["epoch"], df[col], color=color, linewidth=2, marker="o", markersize=3.5, label=label)
+        ax.annotate(f"{df[col].iloc[-1]:.3f}", (df["epoch"].iloc[-1], df[col].iloc[-1]), xytext=(6, -3),
+                    textcoords="offset points", fontsize=8.5, color=TEXT)
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Validation score")
+    ax.set_xticks(range(1, int(df["epoch"].max()) + 1))
+    ax.set_xlim(0.5, df["epoch"].max() + 1.5)
+    ax.set_ylim(0, 0.6)
+    ax.set_title("YOLO11n validation mAP during training (20 epochs, CPU)", loc="left", color=TEXT, fontsize=11)
+    ax.legend(frameon=False, loc="upper left", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out / "fig_detector_training_curve.png")
+    plt.close(fig)
+
+
 def copy_existing(cfg, out: Path) -> list[str]:
     svm = sorted((cfg.path("models") / "hog_svm").glob("rdd_combined_v1_*"))[-1]
     src = {
@@ -165,6 +216,15 @@ def copy_existing(cfg, out: Path) -> list[str]:
         "fig_hog_svm_confusion.png": svm / "confusion_matrix.png",
         "fig_hog_svm_errors.jpg": svm / "misclassified_test_patches.jpg",
     }
+    det = cfg.path("models") / "detector" / "runs" / DET_RUN / "test_eval"
+    src.update({
+        "fig_detector_pr_curve.png": det / "all" / "BoxPR_curve.png",
+        "fig_detector_confusion.png": det / "all" / "confusion_matrix_normalized.png",
+        "fig_detector_false_alarms.jpg": det / "errors" / "most_confident_false_alarms.jpg",
+        "fig_detector_missed.jpg": det / "errors" / "most_missed_damage.jpg",
+        "fig_detector_val_examples.jpg": det / "all" / "val_batch0_pred.jpg",
+        # The user's informal test photo has unknown provenance: never copied into the report.
+    })
     missing = []
     for name, p in src.items():
         if p.is_file():
@@ -182,6 +242,8 @@ def main() -> int:
     fig_split_counts(cfg, out)
     fig_svm_f1(cfg, out)
     fig_architecture(out)
+    fig_detector_per_country(cfg, out)
+    fig_training_curve(cfg, out)
     missing = copy_existing(cfg, out)
     print("Figures:", sorted(p.name for p in out.iterdir()))
     if missing:

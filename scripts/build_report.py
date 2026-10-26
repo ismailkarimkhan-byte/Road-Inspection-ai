@@ -56,6 +56,36 @@ SVM_PC = jload(SVM_DIR / "per_country.json")
 ARGS = yaml.safe_load((DET_RUN / "args.yaml").read_text(encoding="utf-8"))
 TEST_EVAL = DET_RUN / "test_evaluation.json"
 DET = jload(TEST_EVAL) if TEST_EVAL.is_file() else None
+BENCH_PATH = ROOT / "models" / "detector" / "inference_benchmark.json"
+BENCH = jload(BENCH_PATH) if BENCH_PATH.is_file() else None
+RUN_INFO = jload(DET_RUN / "run_info.json") if (DET_RUN / "run_info.json").is_file() else None
+DEPLOYED = jload(ROOT / "models" / "detector" / "deployed.json") if (ROOT / "models" / "detector" / "deployed.json").is_file() else None
+
+
+def _training_history():
+    import pandas as pd
+    df = pd.read_csv(DET_RUN / "results.csv")
+    df.columns = [c.strip() for c in df.columns]
+    return df
+
+
+HIST = _training_history() if (DET_RUN / "results.csv").is_file() else None
+
+
+def _india_empty_share() -> float:
+    import csv
+    rows = [r for r in csv.DictReader(open(CFG.path("data_processed") / "rdd_combined_v1" / "manifest.csv",
+                                           encoding="utf-8")) if r["split"] == "test" and r["country"] == "India"]
+    return sum(all(int(r[c]) == 0 for c in ("D00", "D10", "D20", "D40")) for r in rows) / len(rows)
+
+
+INDIA_EMPTY = _india_empty_share()
+
+# Per-epoch minutes; epochs longer than 1.5× the median include the laptop's sleep and are excluded.
+if HIST is not None:
+    _m = HIST["time"].diff().fillna(HIST["time"]) / 60
+    _normal = _m[_m < 1.5 * _m.median()]
+    EPOCH_MIN_RANGE = (round(_normal.min()), round(_normal.max()))
 CODES = [c.code for c in CFG.classes]
 NAMES = {c.code: c.name for c in CFG.classes}
 N = lambda x: f"{x:,}"  # noqa: E731
@@ -93,12 +123,19 @@ FIG_ALIASES = {
     "groups": "fig_same_location_groups.jpg", "architecture": "fig_architecture.png",
     "crack_edges": "fig_processing_crack_edges.jpg", "dark_regions": "fig_processing_dark_regions.jpg",
     "svm_confusion": "fig_hog_svm_confusion.png", "svm_errors": "fig_hog_svm_errors.jpg",
+    "det_curve": "fig_detector_training_curve.png", "det_country": "fig_detector_per_country.png",
+    "det_pr": "fig_detector_pr_curve.png", "det_confusion": "fig_detector_confusion.png",
+    "det_fp": "fig_detector_false_alarms.jpg", "det_fn": "fig_detector_missed.jpg",
 }
 TAB_ALIASES = {
     "india_labels": "Labels found in the India annotations.", "remote_scan": "Remote scan of candidate countries.",
     "train_cfg": "Detector training configuration (from the run's args.yaml).",
     "svm_results": "HOG + SVM test results (5-way patch classification).",
     "svm_country": "HOG + SVM per-country test F1 (classes with small support are unreliable).",
+    "det_class": "YOLO11n test results per class (2,172 test images).",
+    "det_country": "YOLO11n test results per country.",
+    "det_errors": "YOLO11n error analysis at the application's operating threshold.",
+    "hw": "Measured hardware performance.",
 }
 
 
@@ -282,13 +319,27 @@ for line in ("Course: DSCS-453 Artificial Neural Network & Deep Learning",
              f"Draft generated {date.today():%d %B %Y}"):
     P(line, align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
 doc.add_paragraph()
-P("DRAFT: Results of the deep-learning detector (Chapter 10.3 onward), the abstract and the conclusion are "
-  "pending completion of model training. The working title awaits the instructor's approval.",
+P("DRAFT for the student's review. The working title awaits the instructor's approval.",
   italic=True, color=PENDING, align=WD_ALIGN_PARAGRAPH.CENTER, size=10)
 
 H("Abstract")
-PENDING_NOTE("Written last, after the detector's test-set results are available (about 200 words: problem, approach, "
-             "data, key test results, main limitation).")
+if DET:
+    o, pcn = DET["overall"], DET["per_country"]
+    P("Manual road inspection is slow and subjective. This project builds and evaluates a road-damage screening "
+      "system that combines digital image processing, classical machine learning, deep learning and computer vision. "
+      f"Using {N(SUM['images'])} images of the public RDD2022 dataset from India, China and the United States, prepared "
+      "with leakage-aware splits that keep repeated photographs of the same location together, we compare an OpenCV "
+      "processing laboratory, a HOG + linear SVM patch classifier and a YOLO11n object detector fine-tuned by transfer "
+      f"learning. The SVM baseline reached a test macro-F1 of {SVM['test']['macro_f1']:.2f} on five-way patch "
+      f"classification. The detector reached a test mAP@50 of {o['mAP50']:.3f} (mAP@50–95 {o['mAP50_95']:.3f}) on "
+      f"{N(DET['images'])} held-out images, but performance varied strongly by country: {pcn['China_MotorBike']['mAP50']:.2f} "
+      f"for China, {pcn['United_States']['mAP50']:.2f} for the United States and {pcn['India']['mAP50']:.2f} for India, "
+      "the subset closest to Pakistani conditions. Potholes were most often missed. A Streamlit application detects, "
+      "counts and records damage with traceable model versions and reports. Because no Pakistani test data were "
+      "available, performance on Pakistani roads remains unvalidated, and the system provides screening support, not "
+      "engineering assessment.")
+else:
+    PENDING_NOTE("Written after the detector's test-set results are available.")
 P("Contents", size=16); doc.paragraphs[-1].runs[0].bold = True; doc.paragraphs[-1].paragraph_format.page_break_before = True
 TOC()
 
@@ -549,14 +600,27 @@ P("All experiments ran on the student's laptop: Intel Core i5-1035G1 (4 cores, 8
 P("The GPU was verified to be supported by the installed PyTorch build. A timing trial nevertheless showed that "
   "during sustained training the driver's software thermal control held the GPU at 139 MHz, its target temperature "
   "being 75 °C, which the laptop already reaches at idle. Training on the GPU therefore took about 0.87 s per image, "
-  "against about 0.33 s on the CPU, so the detector was trained on the CPU (about 80–90 minutes per epoch). For "
-  "single-image inference the situation reverses: after a one-off warm-up the GPU needed about 142 ms per image and "
-  "the busy CPU about 286 ms. These measurements, and the decision not to change any system thermal setting, are "
-  "documented in the project files.")
-TABLE(["Measurement", "CPU", "GPU (MX230, throttled)"], [
-    ["Training, s per image (512 px, batch 8)", "≈ 0.33", "≈ 0.87"],
-    ["Inference, warm median per image (512 px)", "286 ms (CPU busy with training)", "142 ms"],
-], "Measured hardware performance (details in docs/phase5_training_timing.md).", [7, 4.5, 4.5])
+  "against about 0.33 s on the CPU, so the detector was trained on the CPU. Short inference bursts do not trigger "
+  "this throttling, so the application uses the GPU for inference when available, after a one-off warm-up. The "
+  "decision not to change any system thermal setting is documented in the project files.")
+if HIST is not None and RUN_INFO:
+    ep = HIST["epoch"]
+    P(f"The detector was trained for {int(ep.max())} epochs from {RUN_INFO['started'].replace('T', ' ')} to "
+      f"{RUN_INFO['finished'].replace('T', ' ')} ({RUN_INFO['wall_seconds'] / 3600:.0f} hours of wall-clock time, "
+      "including one period when the laptop slept; training resumed automatically on waking). Epochs without "
+      f"interruption took {EPOCH_MIN_RANGE[0]}–{EPOCH_MIN_RANGE[1]} minutes.")
+hw_rows = [["Training, s per image (512 px, batch 8)", "≈ 0.33", "≈ 0.87 (thermally throttled)"]]
+if BENCH:
+    c, g = BENCH["devices"].get("cpu"), BENCH["devices"].get("cuda:0")
+    hw_rows.append([f"Inference, warm median per image (final model, {BENCH['images']} test images, 512 px)",
+                    f"{c['warm_median_ms']} ms" if c else "—", f"{g['warm_median_ms']} ms" if g else "—"])
+    hw_rows.append(["Inference, first call (model loading and warm-up)",
+                    f"{c['first_call_ms']:,} ms" if c else "—", f"{g['first_call_ms']} ms" if g else "—"])
+TABLE(["Measurement", "CPU (i5-1035G1)", "GPU (MX230)"], hw_rows, "Measured hardware performance.", [7, 4.5, 4.5])
+P("Inference was timed with training stopped and the GPU cool. While training was running, the same measurement "
+  "gave about 142 ms (GPU) and 286 ms (CPU), and Ultralytics' own timing during the test evaluation, with the GPU "
+  "throttled again, was about 98 ms per image. Speeds therefore depend strongly on the laptop's thermal state.",
+  size=10)
 
 # ----------------------------------------------------------------------------- 10 Results
 H("10. Results and Discussion")
@@ -604,16 +668,101 @@ P("The error analysis (⟦fig:svm_confusion⟧ and ⟦fig:svm_errors⟧) shows r
 FIGURE("fig_hog_svm_confusion.png", "HOG + SVM test confusion matrix (counts and row-normalised recall).", 11)
 FIGURE("fig_hog_svm_errors.jpg", "Random misclassified test patches (true > predicted).", 15)
 H("10.3 Deep-learning detector (YOLO11n)", 2)
-if DET:
-    PENDING_NOTE("test_evaluation.json found. Write this section from it and rebuild.")
+if DET and HIST is not None:
+    o, pcn, ea = DET["overall"], DET["per_country"], DET["error_analysis"]
+    best = HIST.loc[HIST["metrics/mAP50-95(B)"].idxmax()]
+    first = HIST.iloc[0]
+    P(f"Validation mAP@50 rose steadily from {first['metrics/mAP50(B)']:.3f} after the first epoch to "
+      f"{HIST['metrics/mAP50(B)'].iloc[-1]:.3f} after epoch {int(HIST['epoch'].max())} (⟦fig:det_curve⟧). The best "
+      f"epoch by validation mAP@50–95 was epoch {int(best['epoch'])}, the last one, so the curve had not fully levelled "
+      "off and more epochs might have helped slightly. That epoch was saved and deployed as model version "
+      f"{DEPLOYED['version'] if DEPLOYED else 'best'}.")
+    FIGURE("fig_detector_training_curve.png", "Validation mAP during training.")
+    P(f"On the {N(DET['images'])} held-out test images, evaluated once, the detector reached precision "
+      f"{o['precision']:.3f}, recall {o['recall']:.3f}, mAP@50 {o['mAP50']:.3f} and mAP@50–95 {o['mAP50_95']:.3f} "
+      f"(⟦tab:det_class⟧). The test mAP@50 is close to the validation value at the selected epoch "
+      f"({best['metrics/mAP50(B)']:.3f}), so selecting the epoch on validation data did not noticeably overfit it.")
+    TABLE(["Class", "Precision", "Recall", "mAP@50", "mAP@50–95"],
+          [[f"{k} {NAMES[k].lower()}", f"{v['precision']:.3f}", f"{v['recall']:.3f}", f"{v['mAP50']:.3f}",
+            f"{v['mAP50_95']:.3f}"] for k, v in o["per_class"].items()]
+          + [["All classes", f"{o['precision']:.3f}", f"{o['recall']:.3f}", f"{o['mAP50']:.3f}", f"{o['mAP50_95']:.3f}"]],
+          "YOLO11n test results per class (2,172 test images).", [5, 2.6, 2.6, 2.6, 2.6])
+    P("Longitudinal and transverse cracks were detected best. Potholes were the weakest class, mainly because of "
+      "low recall: most annotated potholes were not found.")
+    TABLE(["Country", "Test images", "Precision", "Recall", "mAP@50", "mAP@50–95"],
+          [[c, N(pcn[c]["images"]), f"{pcn[c]['precision']:.3f}", f"{pcn[c]['recall']:.3f}", f"{pcn[c]['mAP50']:.3f}",
+            f"{pcn[c]['mAP50_95']:.3f}"] for c in ("China_MotorBike", "United_States", "India")],
+          "YOLO11n test results per country.", [3.6, 2.4, 2.4, 2.4, 2.4, 2.4])
+    FIGURE("fig_detector_per_country.png", "Test mAP@50 per country and class.")
+    P(f"Performance differed strongly between countries (⟦tab:det_country⟧, ⟦fig:det_country⟧). On the China "
+      f"motorbike images, which show the road surface close up, mAP@50 was {pcn['China_MotorBike']['mAP50']:.2f}. On "
+      f"Indian dashcam images it was only {pcn['India']['mAP50']:.2f}. Indian frames show damage small and far away, "
+      f"together with sky, vehicles and roadside, and {INDIA_EMPTY:.0%} of the Indian test images contain no annotated "
+      "damage, so false alarms weigh more. Per-class values based on very few test boxes (India D10 with 7 boxes, US "
+      "D40 with 12) are not reliable.")
+    FIGURE("fig_detector_pr_curve.png", "Precision–recall curves on the test set (Ultralytics).", 12.5)
+    FIGURE("fig_detector_confusion.png", "Normalised confusion matrix on the test set (Ultralytics). "
+           "'background' covers missed damage (column) and false alarms (row).", 12.5)
+    epc = ea["per_class"]
+    TABLE(["Class", "Correct (TP)", "False alarms (FP)", "Missed (FN)", "Precision", "Recall", "F1"],
+          [[k, N(v["tp"]), N(v["fp"]), N(v["fn"]), f"{v['precision']:.2f}", f"{v['recall']:.2f}", f"{v['f1']:.2f}"]
+           for k, v in epc.items()],
+          "YOLO11n error analysis at the application's operating threshold.", [1.6, 2.4, 2.6, 2.4, 2.2, 2.2, 1.6])
+    n_conf = sum(ea["class_confusions_gt_to_pred"].values())
+    top_conf = next(iter(ea["class_confusions_gt_to_pred"].items()))
+    india_d40 = ea["per_country"]["India"]["D40"]
+    P(f"At the application's default threshold (confidence ≥ {ea['confidence_threshold']}, a prediction counts as "
+      f"correct if it overlaps a same-class box with IoU ≥ 0.5), ⟦tab:det_errors⟧ shows that wrong-class predictions "
+      f"were rare: only {n_conf} correctly placed boxes had the wrong class, most often {top_conf[0].replace('->', ' → ')} "
+      f"({top_conf[1]}). Most errors are missed damage or extra boxes. Potholes had the lowest recall "
+      f"({epc['D40']['recall']:.2f}). In India alone, {india_d40['fn']} of "
+      f"{india_d40['tp'] + india_d40['fn']} annotated potholes were missed.")
+    P("Inspecting the twelve most confident false alarms and the twelve images with the most missed damage "
+      "(⟦fig:det_fp⟧, ⟦fig:det_fn⟧) suggests three causes. First, several 'false alarms' lie on visible cracks but with "
+      "a different box extent from the annotation, for example one long box where the annotator drew several short "
+      "ones, so they fail the IoU ≥ 0.5 rule rather than detecting nothing. Second, some are genuine errors on road "
+      "markings such as a pedestrian crossing, the same weakness seen in the HOG baseline. Third, missed damage is "
+      "dominated by small, distant potholes in Indian dashcam frames. These observations come from a small sample and "
+      "are not measured rates.")
+    FIGURE("fig_detector_false_alarms.jpg", "Test images with the most confident false alarms (green = annotation, "
+           "red = prediction).")
+    FIGURE("fig_detector_missed.jpg", "Test images with the most missed damage (green = annotation, red = prediction).")
+    P("As an informal check only, the deployed application was run on one road photograph supplied by the student, "
+      "whose source is unknown and which shows severe surface break-up on a road resembling local conditions. The "
+      "detector produced a single low-confidence alligator-crack box (0.31) over the broken area and missed a long "
+      "edge crack; at threshold 0.5 it produced nothing. One image of unknown provenance is not evidence of "
+      "performance, and it is not shown here, but it is consistent with the domain-shift concern discussed below.")
 else:
-    PENDING_NOTE("Training in progress. This section will report test-set precision, recall, mAP@50 and mAP@50–95 "
-                 "overall, per class and per country, precision–recall curves, the confusion matrix, the error analysis "
-                 "at confidence 0.25 with galleries, and measured inference speed.")
+    PENDING_NOTE("Detector results pending (test_evaluation.json not found).")
+
 H("10.4 Discussion", 2)
-PENDING_NOTE("Comparison of what each approach can and cannot do (without comparing classification and detection "
-             "numbers directly), per-country differences and domain shift, effect of class imbalance, and the residual "
-             "leakage caveat.")
+if DET:
+    o, pcn = DET["overall"], DET["per_country"]
+    P("The three approaches answer different questions and must be compared by what they can do, not by their "
+      "numbers. Classical image processing makes damage easier for a person to see but cannot separate damage from "
+      "markings, shadows or buildings. The HOG + SVM baseline classifies a patch that is already centred on a "
+      f"candidate region, reaching macro-F1 {SVM['test']['macro_f1']:.2f}, but it cannot find damage in a full "
+      f"photograph by itself. The YOLO detector must both locate and classify damage in the whole image; its "
+      f"mAP@50 of {o['mAP50']:.2f} measures a harder task and is not comparable with the SVM's F1 score. In practice "
+      "only the detector provides a complete inspection from a single photograph, and both learned models share the "
+      "same characteristic weakness with painted road markings.")
+    P(f"The most important result for the project's setting is the difference between countries. The detector "
+      f"performed best on close-up motorbike images (mAP@50 {pcn['China_MotorBike']['mAP50']:.2f}) and worst on Indian "
+      f"dashcam images ({pcn['India']['mAP50']:.2f}), the subset most similar to Pakistani roads. Possible reasons, "
+      "not separately tested here, are the camera viewpoint (damage appears small in wide dashcam frames), the 512 px "
+      "input size, which shrinks small potholes further, the class mix (India is pothole-heavy, and potholes were the "
+      "weakest class overall), and the many Indian images without damage. Adding the United States and China data "
+      "made transverse cracks learnable, but it did not make the model better on Indian images.")
+    P("Two further caveats apply. Residual similarity between training and test locations (Section 5.4) may make "
+      "test scores slightly optimistic, especially for India. And the IoU-based metrics penalise boxes that cover real "
+      "damage with a different extent from the annotator's, so they understate how often the model draws attention "
+      "to genuinely damaged areas. Both effects are acknowledged rather than corrected, because correcting them would "
+      "require re-annotating data.")
+    P("For use on Pakistani roads, the results suggest that the system can screen photographs for visible cracking "
+      "but is unreliable for potholes and for dashcam-style images, and that its real performance there is unknown. "
+      "A small, properly collected and annotated local test set is the most valuable next step.")
+else:
+    PENDING_NOTE("Discussion pending detector results.")
 
 # ----------------------------------------------------------------------------- 11 Limitations
 H("11. Limitations and Ethical Considerations")
@@ -636,9 +785,33 @@ BUL(["**Data domain.** Training and test data come from India, China and the Uni
      "and states that confidence is not a calibrated probability."])
 
 H("12. Conclusion and Future Work", new_page=False)
-PENDING_NOTE("Written after the detector results. Planned future work: a properly collected and annotated Pakistani "
-             "test set; larger models or image sizes on adequate hardware; confidence calibration; severity estimation "
-             "with engineer-annotated data; road-section history (portfolio edition).")
+if DET:
+    o, pcn = DET["overall"], DET["per_country"]
+    P("This project delivered a working road-damage screening system that combines the four subjects of the course in "
+      "one tested application. Its main contributions are practical and methodological:")
+    BUL([f"**A leakage-aware dataset** of {N(SUM['images'])} RDD2022 images. A failed first grouping attempt was "
+         "diagnosed and corrected, and the remaining train–test similarity was measured rather than assumed away.",
+         "**Evidence-based data decisions**, such as reading other countries' annotations remotely to fix the "
+         "shortage of transverse cracks before downloading them.",
+         f"**Three comparable components**: an explained image-processing laboratory, a HOG + SVM baseline "
+         f"(macro-F1 {SVM['test']['macro_f1']:.2f}) and a YOLO11n detector (test mAP@50 {o['mAP50']:.2f}) trained on "
+         "modest hardware, whose thermal limits were measured and documented.",
+         "**A traceable application**: every inspection records the exact model version and settings, AI output is "
+         "kept separate from human notes, and every result carries the same limitation statements.",
+         "**Honest evaluation**: per-class, per-country and error-level results show where the system works "
+         f"(close-up crack images) and where it does not (Indian dashcam images, mAP@50 {pcn['India']['mAP50']:.2f}; "
+         "potholes)."])
+    P("Future work, in order of expected value:")
+    BUL(["**Collect and annotate a Pakistani test set**, with documented provenance and permission, to measure "
+         "real local performance.",
+         "**Train with a larger input size or model** on adequate hardware, to improve small and distant potholes.",
+         "**Train for more epochs**, since validation mAP was still rising at epoch 20.",
+         "**Reduce false alarms on road markings**, for example with more training examples of markings.",
+         "**Calibrate confidence scores** so that thresholds have a clearer meaning.",
+         "**Estimate severity** only with engineer-annotated data and a documented method.",
+         "**Portfolio edition**: road-section records, inspection history and engineer-reviewed observations."])
+else:
+    PENDING_NOTE("Conclusion pending detector results.")
 
 # ----------------------------------------------------------------------------- References
 H("References")

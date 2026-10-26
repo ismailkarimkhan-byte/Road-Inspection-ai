@@ -29,6 +29,7 @@ def main() -> int:
     ap.add_argument("--images", required=True)
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--imgsz", type=int, default=512)
+    ap.add_argument("--out", help="write results as JSON to this path")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -37,6 +38,8 @@ def main() -> int:
     images = [cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR) for p in paths]
     devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
     print(f"{len(images)} images, imgsz {args.imgsz}, torch threads {torch.get_num_threads()}")
+    results = {"weights": args.weights, "images": len(images), "imgsz": args.imgsz,
+               "measured": time.strftime("%Y-%m-%dT%H:%M:%S"), "devices": {}}
     for dev in devices:
         det = YoloDetector(Path(args.weights), names, imgsz=args.imgsz, device_preference=dev)
         t0 = time.perf_counter()
@@ -49,6 +52,13 @@ def main() -> int:
             times.append((time.perf_counter() - t0) * 1000)
         print(f"{det.info.device:7s} first call {first:8.0f} ms | warm median {statistics.median(times):6.0f} ms "
               f"(min {min(times):.0f}, max {max(times):.0f})")
+        results["devices"][det.info.device] = {"name": det.info.device_reason, "first_call_ms": round(first),
+                                               "warm_median_ms": round(statistics.median(times)),
+                                               "min_ms": round(min(times)), "max_ms": round(max(times))}
+    if args.out:
+        import json
+        Path(args.out).write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print("Saved", args.out)
     return 0
 
 
