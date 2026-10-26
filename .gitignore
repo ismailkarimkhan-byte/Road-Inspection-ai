@@ -34,3 +34,6 @@ node_modules/
 
 # Temporary release check (fresh clone + fresh environment)
 /.release_check/
+
+# Office lock files
+~$*
