@@ -16,14 +16,20 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 5 — YOLO detector | **Verified**: 20 epochs trained (CPU), test-evaluated once (mAP50 0.502, mAP50–95 0.245; India 0.269), deployed as `best-9d223a2c6364`; app checked end to end in the browser with the real model |
 | Detector evaluation / deployment scripts | Tested (unit + pipeline check on trial weights); awaiting the real model |
 | Docs: DL methodology, architecture, install/testing, report and slide outlines, demo script | Implemented (drafts; results sections pending) |
-| Academic report (.docx) | **Draft**: chapters 1–9, 10.1–10.2, 11 and references written; 10.3–10.4, abstract and conclusion pending detector results. Title still awaits instructor approval. |
+| Academic report (.docx) | **Complete draft** (27 pages, all sections, built from result files). Awaiting student review and instructor title approval. |
 | References | **Verified** (14) |
-| Slides (.pptx) | Not started (outline only) |
+| Slides (.pptx) | **Implemented** (17 slides incl. 1 backup; native charts from result files; validated; rendered and checked). Awaiting student review and rehearsal. |
 | Phase 6 — Streamlit app, SQLite, reports | **Tested**: 7 pages render headlessly (AppTest, temp DB); inference/DB/service/report modules unit-tested; real-model end-to-end smoke test passes (trial weights); app checked in the browser. **Not yet verified with the real trained detector**, and upload flow not exercised in a browser (tool limitation). |
 
 Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
+
+### 2026-10-27 — Report completed; slides built
+- Final-model inference benchmark (training stopped): GPU 23 ms, CPU 57 ms warm median per image (`models/detector/inference_benchmark.json`).
+- Report: §10.3 results, §10.4 discussion, abstract (171 words), conclusion and future work; detector figures added. 27 pages, no pending markers; rendered and checked.
+- Slides: `docs/presentation/Road_Inspection_Presentation.pptx` (17 slides) built by `docs/presentation/build/build_slides.js` from result files; native charts; speaker notes; skill validator passed; rendered via PowerPoint and checked (fixed a gallery overlapping the footer and one awkward phrase).
+- The user's informal photo is mentioned in the report text only (unknown provenance); never copied into docs.
 
 ### 2026-10-27 — Detector trained, evaluated and deployed
 - Training finished 25 Oct 23:06 (20/20 epochs; best = epoch 20, val mAP50 0.518). One laptop sleep (no loss), no restarts.
@@ -77,7 +83,6 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-1. Fill report §10.3–10.4, abstract and conclusion from `test_evaluation.json`; add detector figures (PR curve, confusion matrix, error galleries); rebuild the .docx.
-2. Re-measure app inference speed with the final model (training stopped).
-3. Build the PowerPoint slides; finalise the demo script with chosen test images.
-4. Final completion checklist and tag `v1.0-university`.
+1. Student reviews report and slides; instructor approves the title.
+2. Finalise the demo script with chosen test images; rehearse once.
+3. Final completion checklist (project guide §20) and tag `v1.0-university`.
