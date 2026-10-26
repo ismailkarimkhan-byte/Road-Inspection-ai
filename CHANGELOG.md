@@ -1,5 +1,12 @@
 # Changelog
 
+## [v1.0-university] — 2026-10-27
+
+University Edition complete: dataset pipeline, OpenCV laboratory, HOG+SVM baseline, YOLO11n detector (test mAP@50 0.502), Streamlit app with SQLite inspections and reports, ≈200 tests, report (27 pages), slides (17), rehearsed demo. Verified against the completion checklist (`docs/completion_checklist.md`).
+
+### Added — 2026-10-27
+- Demo image selection script; final demo script with rehearsal record; completion checklist.
+
 ## [Unreleased]
 
 ### Added — 2026-10-27

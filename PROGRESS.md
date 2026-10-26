@@ -25,6 +25,12 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
 
+### 2026-10-27 — University Edition v1.0
+- Demo images chosen from the test split (`scripts/select_demo_images.py`): India_002714 (3/3 found), United_States_002326 (box-extent "mistake"), India_009875 (no damage). Demo script finalised and rehearsed end to end on a temporary database (real DB untouched).
+- Full tests: 193 unit + 7 smoke passed (smoke tests now use the real deployed model).
+- Fresh clone + fresh venv from `requirements.txt`: install OK (11.1 min with cache), `pip check` clean, 193 unit tests passed.
+- Completion checklist (guide §20): all 15 items verified → `docs/completion_checklist.md`. Tagged `v1.0-university`.
+
 ### 2026-10-27 — Report completed; slides built
 - Final-model inference benchmark (training stopped): GPU 23 ms, CPU 57 ms warm median per image (`models/detector/inference_benchmark.json`).
 - Report: §10.3 results, §10.4 discussion, abstract (171 words), conclusion and future work; detector figures added. 27 pages, no pending markers; rendered and checked.
@@ -83,6 +89,8 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-1. Student reviews report and slides; instructor approves the title.
-2. Finalise the demo script with chosen test images; rehearse once.
-3. Final completion checklist (project guide §20) and tag `v1.0-university`.
+University Edition v1.0 is complete (tag `v1.0-university`, docs/completion_checklist.md). Remaining items are the student's:
+1. Instructor approval of the title (then remove "awaits approval" from the report and slides, and rename the report without `_DRAFT`).
+2. Review the report and slides; rehearse the demo personally.
+3. Make an off-machine backup (KI-020).
+Portfolio Edition: not started; begin only on request.

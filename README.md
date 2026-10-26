@@ -3,7 +3,7 @@
 University project for **DSCS-453 Artificial Neural Network & Deep Learning**, The Islamia University of Bahawalpur (Department of Data Science).
 Student: Ismail Karim Khan · Instructor: M. Sohail Sajid.
 
-> **Status:** University Edition in development: dataset, image-processing lab, HOG+SVM baseline and app are built; the detector is training. See [PROGRESS.md](PROGRESS.md).
+> **Status:** **University Edition v1.0** is complete and verified (see [docs/completion_checklist.md](docs/completion_checklist.md)). Detector test mAP@50 0.502 (India 0.269). Report: `docs/report/`. Slides: `docs/presentation/`. Pending: instructor approval of the title, student review.
 > The working title is pending instructor approval.
 
 The system combines four subjects:
