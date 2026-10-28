@@ -92,5 +92,5 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 University Edition v1.0 is complete (tag `v1.0-university`, docs/completion_checklist.md). Remaining items are the student's:
 1. Instructor approval of the title (then remove "awaits approval" from the report and slides, and rename the report without `_DRAFT`).
 2. Review the report and slides; rehearse the demo personally.
-3. Make an off-machine backup (KI-020).
+3. ~~Make an off-machine backup (KI-020).~~ Done 2026-10-29: private GitHub repository `ismailkarimkhan-byte/Road-Inspection-ai` (remote `origin`).
 Portfolio Edition: not started; begin only on request.

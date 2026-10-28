@@ -18,7 +18,7 @@ Criteria from the project guide (§20). Checked on **2026-10-27** against eviden
 | 12 | Academic report and presentation match the implementation | **Verified** | Both are generated from result files (`scripts/build_report.py`, `docs/presentation/build/build_slides.js`); rendered and checked page by page |
 | 13 | Limitations and licensing documented | **Verified** | Report ch. 11, `docs/dataset.md` §1/§7, README, in-app "Model & limitations" page, every inspection report |
 | 14 | Demonstration workflow tested | **Verified** | `docs/demo_script.md` rehearsal record |
-| 15 | Recoverable backup or version-control checkpoint | **Verified (local only)** | Git history with tags `v0.1-scaffold` … `v0.4-detector`, `v1.0-university`. **No off-machine backup exists**: see "Open items" |
+| 15 | Recoverable backup or version-control checkpoint | **Verified** | Git history with tags `v0.1-scaffold` … `v1.0-university`; pushed on 2026-10-29 to the private GitHub repository `ismailkarimkhan-byte/Road-Inspection-ai` (remote `main` = local `main`, all tags, deployed model included) |
 
 ## Fresh environment check (2026-10-27)
 
@@ -37,7 +37,7 @@ The clone has no dataset or trained model (they are not in git, by design). The 
 
 1. **Instructor approval of the working title.** The report cover and presentation still say the title awaits approval.
 2. **Student review** of the report and slides; the report file is still named `_DRAFT`.
-3. **Off-machine backup.** Everything (code, data, trained model) is on one laptop HDD. Recommended: copy the repository and `models/detector/` to a USB drive or private cloud storage, or push the repository to a private GitHub repository. This is the student's decision and account.
+3. ~~Off-machine backup.~~ Done 2026-10-29 (private GitHub repository). The dataset is not uploaded; it can be downloaded again with the project's script.
 4. **Optional:** a small, properly sourced Pakistani road photo set for a qualitative local check.
 
 ## Not part of the University Edition
