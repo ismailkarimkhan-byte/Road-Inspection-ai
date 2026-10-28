@@ -1,0 +1,48 @@
+{
+  "deployed": "2026-10-27T03:06:01",
+  "source_run": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20",
+  "source_weights": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20\\weights\\best.pt",
+  "sha256": "9d223a2c636451c49b6bcf5b86183cb665e70abd79aad4bee44f1f888d7e618c",
+  "version": "best-9d223a2c6364",
+  "previous_model_backup": null,
+  "test_overall": {
+    "precision": 0.5493,
+    "recall": 0.4895,
+    "mAP50": 0.502,
+    "mAP50_95": 0.2448,
+    "per_class": {
+      "D00": {
+        "precision": 0.5709,
+        "recall": 0.6089,
+        "mAP50": 0.6031,
+        "mAP50_95": 0.3326
+      },
+      "D10": {
+        "precision": 0.5033,
+        "recall": 0.5938,
+        "mAP50": 0.5526,
+        "mAP50_95": 0.2597
+      },
+      "D20": {
+        "precision": 0.58,
+        "recall": 0.4915,
+        "mAP50": 0.527,
+        "mAP50_95": 0.2579
+      },
+      "D40": {
+        "precision": 0.5432,
+        "recall": 0.2639,
+        "mAP50": 0.3254,
+        "mAP50_95": 0.1289
+      }
+    },
+    "speed_ms_per_image": {
+      "preprocess": 2.86,
+      "inference": 98.12,
+      "loss": 0.0,
+      "postprocess": 4.81
+    },
+    "plots_dir": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20\\test_eval\\all"
+  },
+  "evaluated": true
+}

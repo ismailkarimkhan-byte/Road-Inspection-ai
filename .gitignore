@@ -10,7 +10,7 @@ __pycache__/
 # Large / generated artefacts (kept locally, not in git).
 # Leading "/" anchors to the project root: an unanchored "data/" also ignored src/data/.
 /data/
-/models/
+/models/*
 /outputs/
 /runs/
 *.pt
@@ -37,3 +37,10 @@ node_modules/
 
 # Office lock files
 ~$*
+
+# Exception: keep the deployed detector (small) as a backup; training runs and other weights stay local.
+!/models/detector/
+/models/detector/*
+!/models/detector/best.pt
+!/models/detector/deployed.json
+!/models/detector/inference_benchmark.json

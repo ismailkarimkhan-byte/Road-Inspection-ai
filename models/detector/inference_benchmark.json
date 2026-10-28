@@ -1,0 +1,22 @@
+{
+  "weights": "models\\detector\\best.pt",
+  "images": 30,
+  "imgsz": 512,
+  "measured": "2026-10-27T03:18:28",
+  "devices": {
+    "cpu": {
+      "name": "CPU requested in configuration",
+      "first_call_ms": 2534,
+      "warm_median_ms": 57,
+      "min_ms": 52,
+      "max_ms": 136
+    },
+    "cuda:0": {
+      "name": "CUDA self-test passed",
+      "first_call_ms": 503,
+      "warm_median_ms": 23,
+      "min_ms": 20,
+      "max_ms": 25
+    }
+  }
+}
