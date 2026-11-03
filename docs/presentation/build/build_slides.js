@@ -298,6 +298,27 @@ TXT(s, [
 s.addNotes("The key result for this project's setting. Likely causes: viewpoint, 512 px input, pothole-heavy class "
   + "mix and many images without damage. These were not separately tested.");
 
+// ============================================================================= 12b. Local check
+const LOCAL = J("docs", "report", "data", "local_check_summary.json");
+s = content("Local check: three Bahawalpur roads", "Methods and results");
+const fmtDets = (a) => (a && a.length ? a.map((d) => { const [c, v] = d.split(" "); return `${c} ${Number(v).toFixed(2)}`; }).join(", ") : "none");
+const hdrCell = (t) => ({ text: t, options: { bold: true, color: HEX.asphalt, fill: { color: HEX.light } } });
+s.addTable([
+  [hdrCell("Road (own photos, 3 Nov 2026)"), hdrCell("Damage visible"), hdrCell("Model at 0.25 (app)"), hdrCell("At 0.10")],
+  ...LOCAL.photos.map((p) => [p.label.split(" (")[0].split(",")[0],
+    p.label.includes("(") ? p.label.split("(")[1].replace(")", "") : p.label.split(", ")[1],
+    fmtDets(p.detections_by_threshold["0.25"]), fmtDets(p.detections_by_threshold["0.1"])]),
+], { x: 0.5, y: 1.3, w: 9.0, colW: [2.9, 2.3, 2.1, 1.7], fontSize: 14, fontFace: "Calibri", color: HEX.slate,
+  border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.45, objectName: "local check table" });
+TXT(s, [
+  { text: "No false alarms on sound roads", options: { bullet: true, breakLine: true } },
+  { text: "Clearly cracked road missed: thin cracks shrink to 1–2 px at 512 px input", options: { bullet: true, breakLine: true } },
+  { text: "Qualitative only: 3 photos, no annotated boxes, no accuracy claimed", options: { bullet: true, italic: true } },
+], { x: 0.5, y: 3.4, w: 9.0, h: 1.6, fontSize: 15, paraSpaceAfter: 8, objectName: "local check notes" });
+s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not shown because they contain people "
+  + "and a number plate. Running the same model on a cropped or larger image sometimes found the cracks, but not "
+  + "consistently, so the fix is retraining at higher resolution with local data.");
+
 // ============================================================================= 13. Errors
 s = content("Where the detector goes wrong", "Methods and results");
 s.addImage({ path: FIG("fig_detector_false_alarms.jpg"), x: 0.5, y: 1.2, w: 4.9, h: 3.68, objectName: "false alarm gallery" });

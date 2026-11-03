@@ -25,6 +25,11 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
 
+### 2026-11-04 — Qualitative check on 3 local Bahawalpur photos
+- Student's own photos (Pixel 7, 3 Nov 2026, 16:18–16:50 PKT) in `data/local_pakistan/photos/` (local only; GPS metadata not used). Records: `photo_records_filled.csv` (damage descriptions are Claude's visual observations, to be confirmed by the student; the student's template `photo_records.csv` was open in Excel and left untouched).
+- Deployed model at 0.25: no false alarms on the two sound roads; **missed the clearly cracked road** (only D00 0.12 at 0.10). Exploratory larger input/cropping sometimes recovered cracks, inconsistently (`scripts/local_resolution_check.py`).
+- Added `docs/local_check.md`, report §10.4 (Discussion → §10.5; abstract, limitations and discussion updated), and slide 13 (deck now 18 slides). No local photos are reproduced (people and a number plate visible).
+
 ### 2026-10-27 — University Edition v1.0
 - Demo images chosen from the test split (`scripts/select_demo_images.py`): India_002714 (3/3 found), United_States_002326 (box-extent "mistake"), India_009875 (no damage). Demo script finalised and rehearsed end to end on a temporary database (real DB untouched).
 - Full tests: 193 unit + 7 smoke passed (smoke tests now use the real deployed model).

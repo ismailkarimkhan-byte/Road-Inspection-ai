@@ -80,6 +80,8 @@ def _india_empty_share() -> float:
 
 
 INDIA_EMPTY = _india_empty_share()
+LOCAL_PATH = ROOT / "docs" / "report" / "data" / "local_check_summary.json"
+LOCAL = jload(LOCAL_PATH) if LOCAL_PATH.is_file() else None
 
 # Per-epoch minutes; epochs longer than 1.5× the median include the laptop's sleep and are excluded.
 if HIST is not None:
@@ -334,9 +336,10 @@ if DET:
       f"classification. The detector reached a test mAP@50 of {o['mAP50']:.3f} (mAP@50–95 {o['mAP50_95']:.3f}) on "
       f"{N(DET['images'])} held-out images, but performance varied strongly by country: {pcn['China_MotorBike']['mAP50']:.2f} "
       f"for China, {pcn['United_States']['mAP50']:.2f} for the United States and {pcn['India']['mAP50']:.2f} for India, "
-      "the subset closest to Pakistani conditions. Potholes were most often missed. A Streamlit application detects, "
-      "counts and records damage with traceable model versions and reports. Because no Pakistani test data were "
-      "available, performance on Pakistani roads remains unvalidated, and the system provides screening support, not "
+      "the subset closest to Pakistani conditions. Potholes were most often missed. A qualitative check on three "
+      "photographs of Bahawalpur roads showed no false alarms on sound roads but missed clearly visible cracking. A "
+      "Streamlit application detects, counts and records damage with traceable model versions and reports. "
+      "Performance on Pakistani roads remains unvalidated, and the system provides screening support, not "
       "engineering assessment.")
 else:
     PENDING_NOTE("Written after the detector's test-set results are available.")
@@ -735,7 +738,41 @@ if DET and HIST is not None:
 else:
     PENDING_NOTE("Detector results pending (test_evaluation.json not found).")
 
-H("10.4 Discussion", 2)
+H("10.4 Qualitative check on local Bahawalpur photographs", 2)
+if LOCAL:
+    lp = {p["id"]: p for p in LOCAL["photos"]}
+    P(f"To see how the detector behaves on local roads, the student photographed three Bahawalpur roads on "
+      f"{LOCAL['collected'].split(',')[0].replace('2026-11-03', '3 November 2026')} with a phone camera: a road beside a "
+      "park and a busy market road, both without clear cracks, and a divided road with extensive visible cracking. "
+      "The photographs are the student's own; their GPS metadata was not used, and they are not reproduced here "
+      "because they show identifiable people and a number plate. The damage descriptions are visual observations, "
+      "not engineering assessments, and there are no annotated boxes. This is therefore a qualitative check, not a "
+      "test set, and no accuracy is computed.")
+
+    def _fmt(dets):
+        """'D00 0.117' → 'D00 0.12' (two decimals, as everywhere else in the report)."""
+        return ", ".join(f"{d.split()[0]} {float(d.split()[1]):.2f}" for d in dets) if dets else "none"
+
+    TABLE(["Photo", "Visible damage", "conf ≥ 0.10", "conf ≥ 0.25 (app default)"],
+          [[p["label"].split(" (")[0].split(",")[0], p["label"].split("(")[-1].rstrip(")") if "(" in p["label"]
+            else p["label"].split(", ")[-1], _fmt(p["detections_by_threshold"].get("0.1", [])),
+            _fmt(p["detections_by_threshold"].get("0.25", []))] for p in LOCAL["photos"]],
+          "Deployed detector on three local photographs (512 px input, as in the application).", [3.6, 4.4, 3.6, 4.4])
+    cracked = next(p for p in LOCAL["photos"] if "cracking" in p["label"])
+    rc = {(x["imgsz"], x["view"]): x["detections"] for x in cracked["resolution_check_conf_0.25"]}
+    P("The detector produced no false alarms on the two roads without clear damage, but it missed the heavily "
+      "cracked road at the application's threshold: its only box (confidence 0.12) lay on real cracks but was far "
+      "too uncertain. The photographs are 3,072 × 4,080 pixels and are reduced to 512 pixels for the model, so "
+      "hairline cracks become one or two pixels wide. In an exploratory re-run of the same model, cropping to the "
+      f"road surface gave {_fmt(rc.get((512, 'lower half (road surface)'), []))}, and a 1,024-pixel input on the full "
+      f"photograph gave {_fmt(rc.get((1024, 'full photo'), []))}. The effect was inconsistent, and it produced one "
+      "possible false alarm on the market road, because the model was trained at 512 pixels. The local photographs "
+      "therefore show the same weakness as the Indian dashcam images: visible but thin cracks in wide views are "
+      "missed. Retraining at higher resolution with local, annotated images is the likely remedy.")
+else:
+    PENDING_NOTE("Local photographs not analysed (docs/report/data/local_check_summary.json missing).")
+
+H("10.5 Discussion", 2)
 if DET:
     o, pcn = DET["overall"], DET["per_country"]
     P("The three approaches answer different questions and must be compared by what they can do, not by their "
@@ -758,9 +795,10 @@ if DET:
       "damage with a different extent from the annotator's, so they understate how often the model draws attention "
       "to genuinely damaged areas. Both effects are acknowledged rather than corrected, because correcting them would "
       "require re-annotating data.")
-    P("For use on Pakistani roads, the results suggest that the system can screen photographs for visible cracking "
-      "but is unreliable for potholes and for dashcam-style images, and that its real performance there is unknown. "
-      "A small, properly collected and annotated local test set is the most valuable next step.")
+    P("For use on Pakistani roads, the evidence points one way. On Indian dashcam images and on the student's three "
+      "Bahawalpur photographs, the detector rarely raised false alarms on sound roads but missed thin cracks in wide "
+      "views. It is unreliable for potholes and for dashcam-style images, and its real performance in Pakistan is "
+      "unmeasured. A properly collected and annotated local test set is the most valuable next step.")
 else:
     PENDING_NOTE("Discussion pending detector results.")
 
@@ -771,7 +809,8 @@ TABLE(["Limitation", "Explanation"], [[k, v] for k, v in LIMITATIONS], "Engineer
       "application and in every report.", [4.5, 11.5])
 P("Further limitations of this study:")
 BUL(["**Data domain.** Training and test data come from India, China and the United States. Cameras, road types, "
-     "lighting and traffic in Pakistan may differ, and no Pakistani test set was available.",
+     "lighting and traffic in Pakistan may differ. Only three local photographs were checked, qualitatively "
+     "(Section 10.4), and no annotated Pakistani test set was available.",
      "**Residual similarity.** Same-route images were grouped, but some overlap between training and test "
      "locations remains (Section 5.4).",
      "**Label quality.** Boxes are coarse and some are loose; unannotated damage may exist.",

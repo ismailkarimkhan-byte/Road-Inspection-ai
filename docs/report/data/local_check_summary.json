@@ -1,0 +1,153 @@
+{
+  "model": "best-9d223a2c6364",
+  "device": "cuda:0",
+  "collected": "2026-11-03, Bahawalpur, Google Pixel 7, by the student",
+  "note": "Qualitative check on student-collected photos; no ground-truth boxes, not a test set.",
+  "photos": [
+    {
+      "id": "111857",
+      "label": "Park-side road (no clear cracks)",
+      "road_type": "two-lane road beside a park/green belt with brick footpath and kerb",
+      "light": "clear late afternoon; low warm sun",
+      "observed_damage": "Observed by Claude (not an engineer; to be confirmed by student): worn surface with exposed aggregate (ravelling) and sand/dust cover; visible joint between older and newer asphalt near the kerb; no clear cracks or potholes",
+      "detections_by_threshold": {
+        "0.1": [],
+        "0.25": [],
+        "0.5": []
+      },
+      "resolution_check_conf_0.25": [
+        {
+          "imgsz": 512,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 512,
+          "view": "lower half (road surface)",
+          "detections": []
+        },
+        {
+          "imgsz": 1024,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 1024,
+          "view": "lower half (road surface)",
+          "detections": []
+        },
+        {
+          "imgsz": 1280,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 1280,
+          "view": "lower half (road surface)",
+          "detections": []
+        }
+      ]
+    },
+    {
+      "id": "114929",
+      "label": "City market road (no clear cracks)",
+      "road_type": "busy city market road with shops",
+      "light": "late afternoon; soft light",
+      "observed_damage": "Observed by Claude (not an engineer; to be confirmed by student): mostly sound asphalt with worn/patched areas and a transverse patch joint across the lane; small dark stains; no clear cracks or potholes",
+      "detections_by_threshold": {
+        "0.1": [],
+        "0.25": [],
+        "0.5": []
+      },
+      "resolution_check_conf_0.25": [
+        {
+          "imgsz": 512,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 512,
+          "view": "lower half (road surface)",
+          "detections": []
+        },
+        {
+          "imgsz": 1024,
+          "view": "full photo",
+          "detections": [
+            "D20 0.28"
+          ]
+        },
+        {
+          "imgsz": 1024,
+          "view": "lower half (road surface)",
+          "detections": []
+        },
+        {
+          "imgsz": 1280,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 1280,
+          "view": "lower half (road surface)",
+          "detections": []
+        }
+      ]
+    },
+    {
+      "id": "115014",
+      "label": "Divided road, extensive cracking",
+      "road_type": "divided city road with kerbed median",
+      "light": "sunset; low sun and glare towards the far end",
+      "observed_damage": "Observed by Claude (not an engineer; to be confirmed by student): extensive cracking - long longitudinal cracks, transverse cracks and an interconnected crack network (alligator-like) in the foreground and middle; light-coloured patches/repairs further ahead",
+      "detections_by_threshold": {
+        "0.1": [
+          "D00 0.117"
+        ],
+        "0.25": [],
+        "0.5": []
+      },
+      "resolution_check_conf_0.25": [
+        {
+          "imgsz": 512,
+          "view": "full photo",
+          "detections": []
+        },
+        {
+          "imgsz": 512,
+          "view": "lower half (road surface)",
+          "detections": [
+            "D00 0.45"
+          ]
+        },
+        {
+          "imgsz": 1024,
+          "view": "full photo",
+          "detections": [
+            "D20 0.34",
+            "D20 0.28"
+          ]
+        },
+        {
+          "imgsz": 1024,
+          "view": "lower half (road surface)",
+          "detections": [
+            "D00 0.34"
+          ]
+        },
+        {
+          "imgsz": 1280,
+          "view": "full photo",
+          "detections": [
+            "D00 0.43"
+          ]
+        },
+        {
+          "imgsz": 1280,
+          "view": "lower half (road surface)",
+          "detections": []
+        }
+      ]
+    }
+  ]
+}
