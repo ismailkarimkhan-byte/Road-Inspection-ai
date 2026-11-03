@@ -319,6 +319,28 @@ s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not sh
   + "and a number plate. Running the same model on a cropped or larger image sometimes found the cracks, but not "
   + "consistently, so the fix is retraining at higher resolution with local data.");
 
+// ============================================================================= 12c. Enhancement experiment
+const ENH = J("docs", "report", "data", "enhancement_val.json");
+s = content("Can image processing fix it without retraining?", "Methods and results");
+const enhLabels = { baseline: "Current method", clahe: "CLAHE contrast", imgsz640: "Larger input 640 px",
+  tiled: "Tiled zoom-in", clahe_tiled: "CLAHE + tiled" };
+const enhKeys = Object.keys(ENH.variants);
+s.addChart(pres.charts.BAR, [{ name: "Validation mAP@50", labels: enhKeys.map((k) => enhLabels[k]),
+  values: enhKeys.map((k) => ENH.variants[k].mAP50) }],
+  { x: 0.5, y: 1.2, w: 5.4, h: 3.9, barDir: "bar", chartColors: [CLASS_HEX[0]], showValue: true,
+    dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", valAxisMinVal: 0, valAxisMaxVal: 0.7,
+    valAxisLabelFormatCode: "0.0", showLegend: false, showTitle: true,
+    title: `Validation mAP@50 (${n(ENH.images)} images, same model)`, ...chartBase(), objectName: "enhancement chart" });
+TXT(s, [
+  { text: "Decision rule fixed in advance: adopt only if val mAP@50–95 improves by ≥ 0.005", options: { bullet: true, breakLine: true } },
+  { text: "Nothing improved; current method kept", options: { bullet: true, bold: true, breakLine: true } },
+  { text: "CLAHE confuses a model trained on normal photos", options: { bullet: true, breakLine: true } },
+  { text: "Tiles cut cracks at their borders", options: { bullet: true, breakLine: true } },
+  { text: "Fix needs retraining, not inference tricks", options: { bullet: true } },
+], { x: 6.1, y: 1.3, w: 3.4, h: 3.7, fontSize: 14, paraSpaceAfter: 8, objectName: "enhancement notes" });
+s.addNotes("A controlled experiment on the validation set. The test set was not touched because nothing was adopted. "
+  + "It shows that image processing only helps if the model is trained on processed images.");
+
 // ============================================================================= 13. Errors
 s = content("Where the detector goes wrong", "Methods and results");
 s.addImage({ path: FIG("fig_detector_false_alarms.jpg"), x: 0.5, y: 1.2, w: 4.9, h: 3.68, objectName: "false alarm gallery" });

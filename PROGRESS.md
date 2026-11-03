@@ -25,6 +25,11 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 
 ## Log
 
+### 2026-11-04 — Inference-time enhancement experiment (D-013)
+- New: `src/evaluation/map_eval.py` (mAP via Ultralytics' ap_per_class; 6 tests), `src/detection/enhance.py` (CLAHE preprocessing, tiled inference, per-class NMS merge; 10 tests), `scripts/enhancement_experiment.py`.
+- Validation (2,174 images): baseline mAP50 0.513 / mAP50–95 0.254 (matches Ultralytics val closely); CLAHE 0.333/0.151; 640 px 0.492/0.230; tiled 0.425/0.177; CLAHE+tiled 0.298/0.111. None adopted under the pre-registered rule; test split untouched.
+- Report §10.4 added (local check → §10.5, discussion → §10.6; future work updated); new slide (deck 19 slides).
+
 ### 2026-11-04 — Qualitative check on 3 local Bahawalpur photos
 - Student's own photos (Pixel 7, 3 Nov 2026, 16:18–16:50 PKT) in `data/local_pakistan/photos/` (local only; GPS metadata not used). Records: `photo_records_filled.csv` (damage descriptions are Claude's visual observations, to be confirmed by the student; the student's template `photo_records.csv` was open in Excel and left untouched).
 - Deployed model at 0.25: no false alarms on the two sound roads; **missed the clearly cracked road** (only D00 0.12 at 0.10). Exploratory larger input/cropping sometimes recovered cracks, inconsistently (`scripts/local_resolution_check.py`).

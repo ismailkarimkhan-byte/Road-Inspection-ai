@@ -82,6 +82,8 @@ def _india_empty_share() -> float:
 INDIA_EMPTY = _india_empty_share()
 LOCAL_PATH = ROOT / "docs" / "report" / "data" / "local_check_summary.json"
 LOCAL = jload(LOCAL_PATH) if LOCAL_PATH.is_file() else None
+ENH_PATH = ROOT / "docs" / "report" / "data" / "enhancement_val.json"
+ENH = jload(ENH_PATH) if ENH_PATH.is_file() else None
 
 # Per-epoch minutes; epochs longer than 1.5× the median include the laptop's sleep and are excluded.
 if HIST is not None:
@@ -738,7 +740,37 @@ if DET and HIST is not None:
 else:
     PENDING_NOTE("Detector results pending (test_evaluation.json not found).")
 
-H("10.4 Qualitative check on local Bahawalpur photographs", 2)
+H("10.4 Can image processing or tiling improve the detector without retraining?", 2)
+if ENH:
+    ev = ENH["variants"]
+    labels = {"baseline": "Current method (512 px, original image)", "clahe": "CLAHE contrast enhancement",
+              "imgsz640": "Larger input (640 px)", "tiled": "Tiled zoom-in (full image + overlapping tiles)",
+              "clahe_tiled": "CLAHE + tiled"}
+    P("Because the detector missed thin cracks, a controlled experiment tested whether digital image processing or "
+      "a different way of feeding images to the same trained model could recover them. Four variants were "
+      f"compared with the current method on the {N(ENH['images'])} validation images, using the same evaluator "
+      "(Ultralytics' average-precision code with its matching rules). The decision rule was fixed before any results "
+      f"were seen: adopt a variant only if it raised validation mAP@50–95 by at least 0.005. The test split was not "
+      "used.")
+    TABLE(["Variant", "mAP@50", "mAP@50–95", "Precision", "Recall", "India mAP@50"],
+          [[labels[k], f"{v['mAP50']:.3f}", f"{v['mAP50_95']:.3f}", f"{v['precision']:.3f}", f"{v['recall']:.3f}",
+            f"{v['per_country']['India']['mAP50']:.3f}"] for k, v in ev.items()],
+          "Inference-time variants on the validation split (same model weights).", [5.6, 1.9, 2.2, 2.0, 1.9, 2.4])
+    b = ev["baseline"]
+    P(f"No variant improved on the current method, so it was kept (decision: {ENH['decision']['adopted']}). The "
+      f"evaluator's baseline (mAP@50 {b['mAP50']:.3f}) is close to Ultralytics' own validation result for the same "
+      f"model, confirming that the comparison tool is sound. CLAHE reduced mAP@50 to {ev['clahe']['mAP50']:.3f}: "
+      "the network was trained on unprocessed photographs, so contrast-enhanced images are a different input "
+      "distribution to it. Tiling raised recall slightly (from "
+      f"{b['recall']:.3f} to {ev['tiled']['recall']:.3f}) but lowered precision and box accuracy, because cracks are "
+      "cut at tile borders and lose context. A larger input size than the training size also lowered accuracy. "
+      "The conclusion is that the weakness on thin cracks cannot be patched at inference time. Image processing can "
+      "only help if the model is trained on processed images, and higher resolution requires training at that "
+      "resolution.")
+else:
+    PENDING_NOTE("Enhancement experiment results missing (docs/report/data/enhancement_val.json).")
+
+H("10.5 Qualitative check on local Bahawalpur photographs", 2)
 if LOCAL:
     lp = {p["id"]: p for p in LOCAL["photos"]}
     P(f"To see how the detector behaves on local roads, the student photographed three Bahawalpur roads on "
@@ -772,7 +804,7 @@ if LOCAL:
 else:
     PENDING_NOTE("Local photographs not analysed (docs/report/data/local_check_summary.json missing).")
 
-H("10.5 Discussion", 2)
+H("10.6 Discussion", 2)
 if DET:
     o, pcn = DET["overall"], DET["per_country"]
     P("The three approaches answer different questions and must be compared by what they can do, not by their "
@@ -810,7 +842,7 @@ TABLE(["Limitation", "Explanation"], [[k, v] for k, v in LIMITATIONS], "Engineer
 P("Further limitations of this study:")
 BUL(["**Data domain.** Training and test data come from India, China and the United States. Cameras, road types, "
      "lighting and traffic in Pakistan may differ. Only three local photographs were checked, qualitatively "
-     "(Section 10.4), and no annotated Pakistani test set was available.",
+     "(Section 10.5), and no annotated Pakistani test set was available.",
      "**Residual similarity.** Same-route images were grouped, but some overlap between training and test "
      "locations remains (Section 5.4).",
      "**Label quality.** Boxes are coarse and some are loose; unannotated damage may exist.",
@@ -846,6 +878,7 @@ if DET:
          "**Train with a larger input size or model** on adequate hardware, to improve small and distant potholes.",
          "**Train for more epochs**, since validation mAP was still rising at epoch 20.",
          "**Reduce false alarms on road markings**, for example with more training examples of markings.",
+         "**Train with image processing in the loop** (e.g. CLAHE applied during training), since applying it only at inference time reduced accuracy (Section 10.4).",
          "**Calibrate confidence scores** so that thresholds have a clearer meaning.",
          "**Estimate severity** only with engineer-annotated data and a documented method.",
          "**Portfolio edition**: road-section records, inspection history and engineer-reviewed observations."])

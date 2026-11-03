@@ -2,6 +2,9 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-013 — Inference-time enhancements tested, none adopted (2026-11-04, Implemented)
+After the local photos showed missed cracks, CLAHE preprocessing, tiled zoom-in, a 640-px input and CLAHE+tiled were compared with the current method on the validation split (`scripts/enhancement_experiment.py`). Rule fixed in advance: adopt only if val mAP50–95 improves by ≥ 0.005. All variants were worse (e.g. CLAHE mAP50 0.333 vs 0.513), so the current method is kept and the test split was not used. Conclusion: improvements require retraining (higher resolution and/or preprocessing during training), not inference-time changes. Results: `docs/report/data/enhancement_val.json`; report §10.4.
+
 ## D-011 — Primary dataset = India + China_MotorBike + United_States (2026-10-23, Approved by user)
 India has only 68 D10 boxes. A remote XML scan ranked the candidates by D10 per GB. The user chose US + China_MotorBike (0.63 GB). Result: D10 = 4,459 boxes; 14,488 images total (`rdd_combined_v1`).
 
