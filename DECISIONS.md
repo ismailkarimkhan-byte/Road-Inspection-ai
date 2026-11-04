@@ -2,6 +2,10 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-014 — Fine-tune at 640 px; adoption rule fixed before results (2026-11-04, In progress)
+Approved by the user after D-013 showed that inference-time changes do not help. Run `finetune_640_e10`: starts from `combined_v1_yolo11n_512_cpu_e20/weights/best.pt`, 640 px, batch 8, 10 epochs, CPU, AdamW lr0 0.0003, warmup 1 epoch, mosaic off for the last 5 epochs.
+**Rule (written before training finished):** compare the new model at 640 px with the current model at 512 px on the validation split, using `src/evaluation/map_eval.py` (current model: mAP50 0.513, mAP50–95 0.254). Adopt only if validation mAP50–95 improves by ≥ 0.005. If adopted, evaluate once on the test split and deploy; report both models. If not adopted, keep the current model and report the attempt. The local photos are not used for this decision.
+
 ## D-013 — Inference-time enhancements tested, none adopted (2026-11-04, Implemented)
 After the local photos showed missed cracks, CLAHE preprocessing, tiled zoom-in, a 640-px input and CLAHE+tiled were compared with the current method on the validation split (`scripts/enhancement_experiment.py`). Rule fixed in advance: adopt only if val mAP50–95 improves by ≥ 0.005. All variants were worse (e.g. CLAHE mAP50 0.333 vs 0.513), so the current method is kept and the test split was not used. Conclusion: improvements require retraining (higher resolution and/or preprocessing during training), not inference-time changes. Results: `docs/report/data/enhancement_val.json`; report §10.4.
 
