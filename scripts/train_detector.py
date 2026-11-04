@@ -32,6 +32,10 @@ def main() -> int:
     ap.add_argument("--patience", type=int)
     ap.add_argument("--device")
     ap.add_argument("--name")
+    ap.add_argument("--optimizer", help="e.g. AdamW; required with --lr0 (fine-tuning)")
+    ap.add_argument("--lr0", type=float)
+    ap.add_argument("--close-mosaic", type=int)
+    ap.add_argument("--warmup-epochs", type=float)
     a = ap.parse_args()
 
     if a.resume:
@@ -43,7 +47,8 @@ def main() -> int:
     cfg = load_config()
     s = settings_from_config(cfg, a.dataset, model=a.model, epochs=a.epochs, imgsz=a.imgsz, batch=a.batch,
                              workers=a.workers, fraction=a.fraction, patience=a.patience,
-                             device=a.device, name=a.name)
+                             device=a.device, name=a.name, optimizer=a.optimizer, lr0=a.lr0,
+                             close_mosaic=a.close_mosaic, warmup_epochs=a.warmup_epochs)
     run_dir = train(s, cfg.path("models") / "detector" / "runs")
     print(f"Run saved to {run_dir}")
     return 0

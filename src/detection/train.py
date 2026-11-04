@@ -32,6 +32,10 @@ class TrainSettings:
     device: str = "auto"
     amp: bool = True
     name: str = ""
+    optimizer: str = "auto"       # set with lr0 when fine-tuning an already trained model
+    lr0: float | None = None
+    close_mosaic: int = 10        # epochs at the end without mosaic augmentation
+    warmup_epochs: float = 3.0
 
     def validate(self) -> None:
         if not self.data_yaml.is_file():
@@ -42,6 +46,8 @@ class TrainSettings:
             raise ValueError("imgsz must be a multiple of 32")
         if self.batch < 1 or self.epochs < 1 or self.workers < 0:
             raise ValueError("batch and epochs must be >= 1, workers >= 0")
+        if self.lr0 is not None and self.optimizer == "auto":
+            raise ValueError("lr0 is ignored with optimizer='auto'; choose an optimizer as well")
 
 
 def settings_from_config(cfg: Config, dataset: str, **overrides: Any) -> TrainSettings:
@@ -61,13 +67,17 @@ def settings_from_config(cfg: Config, dataset: str, **overrides: Any) -> TrainSe
 
 def ultralytics_args(s: TrainSettings, project: Path, device: str) -> dict[str, Any]:
     """Keyword arguments passed to ``YOLO.train``."""
-    return {
+    args = {
         "data": str(s.data_yaml), "imgsz": s.imgsz, "batch": s.batch, "epochs": s.epochs,
         "workers": s.workers, "seed": s.seed, "deterministic": True, "fraction": s.fraction,
         "patience": s.patience, "device": device.replace("cuda:", "") if device != "cpu" else "cpu",
         "amp": s.amp and device != "cpu", "cache": False, "project": str(project), "name": s.name,
         "exist_ok": False, "plots": True, "verbose": True,
+        "optimizer": s.optimizer, "close_mosaic": s.close_mosaic, "warmup_epochs": s.warmup_epochs,
     }
+    if s.lr0 is not None:
+        args["lr0"] = s.lr0
+    return args
 
 
 def resume(run_dir: Path) -> Path:

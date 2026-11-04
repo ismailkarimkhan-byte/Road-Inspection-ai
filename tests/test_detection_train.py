@@ -48,6 +48,16 @@ def test_ultralytics_args_gpu_and_cpu(data_yaml, tmp_path):
     assert gpu["cache"] is False and gpu["deterministic"] is True
 
 
+def test_fine_tuning_options(data_yaml, tmp_path):
+    s = TrainSettings(data_yaml=data_yaml, name="ft", optimizer="AdamW", lr0=0.0003, close_mosaic=5, warmup_epochs=1.0)
+    s.validate()
+    a = ultralytics_args(s, tmp_path, "cpu")
+    assert (a["optimizer"], a["lr0"], a["close_mosaic"], a["warmup_epochs"]) == ("AdamW", 0.0003, 5, 1.0)
+    assert "lr0" not in ultralytics_args(TrainSettings(data_yaml=data_yaml, name="x"), tmp_path, "cpu")
+    with pytest.raises(ValueError, match="lr0"):
+        TrainSettings(data_yaml=data_yaml, lr0=0.001).validate()   # auto optimizer would ignore it
+
+
 def test_training_is_not_imported_by_app_modules():
     # Importing the training wrapper must not import Ultralytics (keeps app start-up light).
     import sys
