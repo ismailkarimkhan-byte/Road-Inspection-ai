@@ -1,6 +1,6 @@
 """Exploratory: does input resolution explain the missed cracks on the local photos?
 
-Runs the SAME deployed model (trained at 512 px) at larger inference sizes and on the
+Runs the SAME deployed model (trained at 640 px) at larger inference sizes and on the
 lower (road-surface) half of each photo. Exploratory only: the model was not trained at
 these sizes and the photos have no ground-truth boxes, so no accuracy is claimed.
 
@@ -35,7 +35,7 @@ def main() -> int:
     rows = list(csv.DictReader(open(rec, encoding="utf-8")))
     summary = {"conf": CONF, "runs": []}
 
-    for imgsz in (512, 1024, 1280):
+    for imgsz in (det_cfg["imgsz"], 1024, 1280):
         det = YoloDetector(cfg.root / det_cfg["weights"], names, imgsz=imgsz, device_preference="auto")
         for r in rows:
             full = load_upright_bgr(photos / r["file_name"])
@@ -45,7 +45,7 @@ def main() -> int:
                 dets = [f"{d.class_code} {d.confidence:.2f}" for d in res.detections]
                 summary["runs"].append({"file": r["file_name"], "imgsz": imgsz, "view": view, "detections": dets})
                 print(f"{r['file_name']}  imgsz {imgsz:4d}  {view:26s} -> {len(dets)}: {dets}")
-                if r["file_name"].endswith("115014825.jpg") and view.startswith("lower") and imgsz in (512, 1280):
+                if r["file_name"].endswith("115014825.jpg") and view.startswith("lower") and imgsz in (det_cfg["imgsz"], 1280):
                     vis = draw_detections(img, res.detections)
                     s = 900 / max(vis.shape[:2])
                     vis = cv2.resize(vis, (round(vis.shape[1] * s), round(vis.shape[0] * s)))

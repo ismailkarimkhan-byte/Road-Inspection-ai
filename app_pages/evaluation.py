@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.ml.patches import BACKGROUND
-from src.ui.helpers import latest_dir, load_json, per_class_table, yolo_results_summary
+from src.ui.helpers import latest_dir, load_json, per_class_table, runs_deployed_first, yolo_results_summary
 from src.ui.resources import class_codes, get_config
 
 cfg = get_config()
@@ -15,9 +15,7 @@ st.markdown(
 )
 
 st.header("Deep learning: YOLO detector")
-runs = cfg.path("models") / "detector" / "runs"
-run_dirs = sorted([d for d in runs.glob("*") if d.is_dir() and not d.name.startswith("trial")],
-                  key=lambda d: d.stat().st_mtime, reverse=True) if runs.is_dir() else []
+run_dirs = runs_deployed_first(cfg)
 if not run_dirs:
     st.info("No detector training run is available yet.")
 else:

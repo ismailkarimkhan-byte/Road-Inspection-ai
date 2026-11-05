@@ -1,5 +1,5 @@
 {
-  "model": "best-9d223a2c6364",
+  "model": "best-ecdf1d968141",
   "device": "cuda:0",
   "collected": "2026-11-03, Bahawalpur, Google Pixel 7, by the student",
   "note": "Qualitative check on student-collected photos; no ground-truth boxes, not a test set.",
@@ -17,12 +17,12 @@
       },
       "resolution_check_conf_0.25": [
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "full photo",
           "detections": []
         },
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "lower half (road surface)",
           "detections": []
         },
@@ -61,21 +61,19 @@
       },
       "resolution_check_conf_0.25": [
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "full photo",
           "detections": []
         },
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "lower half (road surface)",
           "detections": []
         },
         {
           "imgsz": 1024,
           "view": "full photo",
-          "detections": [
-            "D20 0.28"
-          ]
+          "detections": []
         },
         {
           "imgsz": 1024,
@@ -102,44 +100,40 @@
       "observed_damage": "Observed by Claude (not an engineer; to be confirmed by student): extensive cracking - long longitudinal cracks, transverse cracks and an interconnected crack network (alligator-like) in the foreground and middle; light-coloured patches/repairs further ahead",
       "detections_by_threshold": {
         "0.1": [
-          "D00 0.117"
+          "D20 0.188"
         ],
         "0.25": [],
         "0.5": []
       },
       "resolution_check_conf_0.25": [
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "full photo",
           "detections": []
         },
         {
-          "imgsz": 512,
+          "imgsz": 640,
           "view": "lower half (road surface)",
-          "detections": [
-            "D00 0.45"
-          ]
+          "detections": []
         },
         {
           "imgsz": 1024,
           "view": "full photo",
           "detections": [
-            "D20 0.34",
-            "D20 0.28"
+            "D20 0.40"
           ]
         },
         {
           "imgsz": 1024,
           "view": "lower half (road surface)",
-          "detections": [
-            "D00 0.34"
-          ]
+          "detections": []
         },
         {
           "imgsz": 1280,
           "view": "full photo",
           "detections": [
-            "D00 0.43"
+            "D20 0.36",
+            "D10 0.28"
           ]
         },
         {
@@ -149,5 +143,152 @@
         }
       ]
     }
-  ]
+  ],
+  "previous_model": {
+    "model": "best-9d223a2c6364",
+    "imgsz": 512,
+    "photos": [
+      {
+        "id": "111857",
+        "detections_by_threshold": {
+          "0.1": [],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 512,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 512,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      },
+      {
+        "id": "114929",
+        "detections_by_threshold": {
+          "0.1": [],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 512,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 512,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": [
+              "D20 0.28"
+            ]
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      },
+      {
+        "id": "115014",
+        "detections_by_threshold": {
+          "0.1": [
+            "D00 0.117"
+          ],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 512,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 512,
+            "view": "lower half (road surface)",
+            "detections": [
+              "D00 0.45"
+            ]
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": [
+              "D20 0.34",
+              "D20 0.28"
+            ]
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": [
+              "D00 0.34"
+            ]
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": [
+              "D00 0.43"
+            ]
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      }
+    ]
+  },
+  "imgsz": 640,
+  "informal_rickshaw_photo": {
+    "note": "Unknown provenance; never shown; not evidence of performance.",
+    "previous_model_conf_0.25": [
+      "D20 0.31"
+    ],
+    "current_model_conf_0.25": []
+  }
 }

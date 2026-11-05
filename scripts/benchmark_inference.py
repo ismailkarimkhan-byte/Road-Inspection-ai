@@ -15,6 +15,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import psutil
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -28,7 +29,7 @@ def main() -> int:
     ap.add_argument("--weights", required=True)
     ap.add_argument("--images", required=True)
     ap.add_argument("--n", type=int, default=10)
-    ap.add_argument("--imgsz", type=int, default=512)
+    ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--out", help="write results as JSON to this path")
     args = ap.parse_args()
 
@@ -38,7 +39,11 @@ def main() -> int:
     images = [cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR) for p in paths]
     devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
     print(f"{len(images)} images, imgsz {args.imgsz}, torch threads {torch.get_num_threads()}")
-    results = {"weights": args.weights, "images": len(images), "imgsz": args.imgsz,
+    battery = psutil.sensors_battery()
+    on_mains = battery is None or bool(battery.power_plugged)
+    if not on_mains:
+        print("WARNING: running on battery; timings will be much slower than on mains power")
+    results = {"weights": args.weights, "images": len(images), "imgsz": args.imgsz, "on_mains": on_mains,
                "measured": time.strftime("%Y-%m-%dT%H:%M:%S"), "devices": {}}
     for dev in devices:
         det = YoloDetector(Path(args.weights), names, imgsz=args.imgsz, device_preference=dev)

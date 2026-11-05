@@ -3,7 +3,7 @@
 University project for **DSCS-453 Artificial Neural Network & Deep Learning**, The Islamia University of Bahawalpur (Department of Data Science).
 Student: Ismail Karim Khan · Instructor: M. Sohail Sajid.
 
-> **Status:** **University Edition v1.0** is complete and verified (see [docs/completion_checklist.md](docs/completion_checklist.md)). Detector test mAP@50 0.502 (India 0.269). Report: `docs/report/`. Slides: `docs/presentation/`. Pending: instructor approval of the title, student review.
+> **Status:** **University Edition v1.0** is complete and verified (see [docs/completion_checklist.md](docs/completion_checklist.md)). Detector (fine-tuned at 640 px, `best-ecdf1d968141`) test mAP@50 0.540 (India 0.279). Report: `docs/report/`. Slides: `docs/presentation/`. Pending: instructor approval of the title, student review.
 > The working title is pending instructor approval.
 
 The system combines four subjects:
@@ -55,6 +55,8 @@ Pages: Overview · Analyse road image · Saved inspections · Reports (HTML/CSV)
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\train_detector.py --dataset rdd_combined_v1 --epochs 20 --imgsz 512 --batch 8 --device cpu
+# then fine-tune (stage 2 of the deployed model):
+.\.venv\Scripts\python.exe scripts\train_detector.py --dataset rdd_combined_v1 --model models/detector/runs/combined_v1_yolo11n_512_cpu_e20/weights/best.pt --epochs 10 --imgsz 640 --batch 8 --device cpu --optimizer AdamW --lr0 0.0003 --close-mosaic 5 --warmup-epochs 1 --name finetune_640_e10
 .\.venv\Scripts\python.exe scripts\train_detector.py --resume models\detector\runs\<run name>   # after an interruption
 ```
 

@@ -85,6 +85,34 @@ def test_evaluation_page_shows_test_results(temp_app):
     assert "mAP@50 (test)" in labels and "mAP@50 (val)" in labels
 
 
+def test_evaluation_page_opens_on_deployed_run_even_if_another_is_newer(temp_app):
+    import json
+    import os
+
+    import pandas as pd
+    from streamlit.runtime.caching import cache_resource
+    cache_resource.clear()
+    runs = temp_app / "models" / "detector" / "runs"
+    for name, mtime in (("deployed_run", 1_000_000), ("newer_run", 2_000_000)):
+        (runs / name).mkdir(parents=True)
+        pd.DataFrame({"epoch": [1], "metrics/precision(B)": [.3], "metrics/recall(B)": [.2], "metrics/mAP50(B)": [.2],
+                      "metrics/mAP50-95(B)": [.1]}).to_csv(runs / name / "results.csv", index=False)
+        os.utime(runs / name, (mtime, mtime))
+    (runs.parent / "deployed.json").write_text(json.dumps({"source_run": str(runs / "deployed_run")}), encoding="utf-8")
+    at = _run("evaluation")
+    assert not at.exception, [e.value for e in at.exception]
+    assert Path(at.selectbox[0].value).name == "deployed_run"
+
+
+def test_weights_imgsz_uses_the_run_size_and_falls_back_for_deployed_weights(tmp_path):
+    from src.ui.helpers import weights_imgsz
+    run = tmp_path / "runs" / "r1"
+    (run / "weights").mkdir(parents=True)
+    (run / "args.yaml").write_text("imgsz: 512\n", encoding="utf-8")
+    assert weights_imgsz(run / "weights" / "best.pt", 640) == 512
+    assert weights_imgsz(tmp_path / "detector" / "best.pt", 640) == 640
+
+
 def test_disclaimer_shown_on_inspection_pages(temp_app):
     from streamlit.runtime.caching import cache_resource
     cache_resource.clear()

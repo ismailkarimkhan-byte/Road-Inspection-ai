@@ -94,6 +94,7 @@ def main() -> int:
     ap.add_argument("--device", default=None, help="cpu / cuda / auto (default from config)")
     ap.add_argument("--max-images", type=int, default=None, help="pipeline check only; results not reportable")
     ap.add_argument("--conf", type=float, default=None, help="operating threshold for error analysis")
+    ap.add_argument("--imgsz", type=int, default=None, help="input size (default from config); use the run's size")
     args = ap.parse_args()
 
     from ultralytics import YOLO
@@ -105,7 +106,7 @@ def main() -> int:
         raise SystemExit(f"No weights at {weights}")
     ds = cfg.path("data_processed") / args.dataset
     names = {i: c.code for i, c in enumerate(cfg.classes)}
-    imgsz = cfg.section("detection")["imgsz"]
+    imgsz = args.imgsz or cfg.section("detection")["imgsz"]
     op_conf = args.conf if args.conf is not None else cfg.section("detection")["confidence_threshold"]
     dev = select_device(args.device or cfg.section("device")["preference"])
     device = "cpu" if dev.device == "cpu" else dev.device.split(":")[1]

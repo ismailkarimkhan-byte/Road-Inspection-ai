@@ -10,6 +10,7 @@ from src.config import Config, load_config
 from src.database.repository import InspectionRepository
 from src.detection.inference import ModelNotAvailableError, YoloDetector
 from src.inspection.limitations import DISCLAIMER
+from src.ui.helpers import weights_imgsz
 
 
 @st.cache_resource
@@ -38,7 +39,7 @@ def inspections_dir() -> Path:
 @st.cache_resource(show_spinner="Loading and warming up the detector (first time only)…")
 def _load_detector(path: str, mtime: float) -> YoloDetector:
     cfg = get_config()
-    det = YoloDetector(Path(path), class_names(), imgsz=cfg.section("detection")["imgsz"],
+    det = YoloDetector(Path(path), class_names(), imgsz=weights_imgsz(Path(path), cfg.section("detection")["imgsz"]),
                        device_preference=cfg.section("device")["preference"])
     det.warmup()
     return det

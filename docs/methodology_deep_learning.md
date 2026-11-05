@@ -1,6 +1,6 @@
 # Methodology — Deep-Learning Road-Damage Detector (YOLO11n)
 
-**Status:** **Verified.** Trained (20 epochs), evaluated once on the test split, and deployed (2026-10-27). Results are in §7.
+**Status:** **Verified.** Stage 1 trained (20 epochs) and evaluated once on the test split (2026-10-27; §7). Stage 2 fine-tuned at 640 px, evaluated and deployed (2026-11-06; §6a).
 
 ## 1. Task
 
@@ -68,11 +68,32 @@ The application never trains. Training runs only through `scripts/train_detector
 - Due to residual same-route similarity (docs/dataset.md §5), the India test result may be optimistic.
 - Nothing here measures performance on Pakistani roads.
 
-## 7. Results (test split, evaluated once on 2026-10-27; source `models/detector/runs/combined_v1_yolo11n_512_cpu_e20/test_evaluation.json`)
+## 6a. Fine-tuning at 640 px and the deployed model (2026-11-05/06, D-014)
+
+The sections below describe stage 1 at 512 px. A second stage (`models/detector/runs/finetune_640_e10`) fine-tuned its best weights for 10 epochs at 640 px (batch 8, CPU, AdamW lr 0.0003, warm-up 1 epoch, mosaic off for the last 5 epochs; ≈ 15 h, no interruptions). **This model is deployed as `best-ecdf1d968141`.** The stage 1 model is kept as a backup in `models/detector/` and in its run folder.
+
+**Adoption rule, written before training finished:** adopt only if validation mAP50–95 rises by ≥ 0.005, using `map_eval`. Result (`docs/report/data/finetune_val.json`): 0.2544 → 0.2759, so adopted. `map_eval` scores both models lower than Ultralytics' validator (0.254 vs 0.263; 0.276 vs 0.289). The cause was not investigated; the outcome is the same with either.
+
+**Test split (Ultralytics' validator, both models):**
+
+| Measure | Stage 1 (512 px) | Final (640 px) |
+|---|---|---|
+| Precision / recall | 0.549 / 0.489 | 0.579 / 0.520 |
+| mAP@50 / mAP@50–95 | 0.502 / 0.245 | **0.540 / 0.273** |
+| China mAP@50 | 0.688 | 0.739 |
+| United States mAP@50 | 0.427 | 0.465 |
+| India mAP@50 | 0.269 | 0.279 |
+| D40 recall at conf ≥ 0.25 | 0.243 | 0.278 |
+
+- **India did not clearly improve:** mAP@50 moved 0.256 → 0.253 on validation and 0.269 → 0.279 on test, small changes in opposite directions.
+- The test split had been used once before, for stage 1. It played no part in the adoption decision, but this evaluation is not as untouched as the first.
+- Full results: `models/detector/runs/finetune_640_e10/test_evaluation.json`. Inference speed: `models/detector/inference_benchmark.json`.
+
+## 7. Stage 1 results (test split, evaluated once on 2026-10-27; source `models/detector/runs/combined_v1_yolo11n_512_cpu_e20/test_evaluation.json`)
 
 **Training:** 20/20 epochs, 25 Oct 01:22 → 23:06 (≈ 21 h of compute; one laptop sleep, no restarts). The best epoch, by validation mAP50–95, was **epoch 20** (val P 0.565, R 0.495, mAP50 0.518, mAP50–95 0.263). Validation mAP50 rose from 0.124 at epoch 1 to 0.518 at epoch 20 and was still rising slowly.
 
-**Deployed model:** `best-9d223a2c6364` (SHA-256 9d223a2c6364…), `models/detector/deployed.json`.
+**Stage 1 model:** `best-9d223a2c6364` (SHA-256 9d223a2c6364…), deployed until 2026-11-06.
 
 ### 7.1 Overall and per class (2,172 test images, 3,540 boxes; NMS IoU 0.7, conf ≥ 0.001)
 
@@ -120,11 +141,11 @@ Ultralytics validation on the GPU (MX230, thermally throttled): 2.9 ms preproces
 
 ### 7.5 Informal check on a Pakistani-looking road photo (not evidence)
 
-A user-supplied photo of unknown provenance (`outputs/informal_tests/rickshaw_road.jpg`; not committed) shows severe surface break-up with loose aggregate. The model produced one D20 box at 0.31 over the broken lower area and missed the edge crack and the central broken patch; at threshold 0.5 it produced none. This illustrates the domain-shift limitation. It is **not** a validation result.
+A user-supplied photo of unknown provenance (`outputs/informal_tests/rickshaw_road.jpg`; not committed) shows severe surface break-up with loose aggregate. The stage 1 model produced one D20 box at 0.31 over the broken lower area and missed the edge crack and the central broken patch; at threshold 0.5 it produced none. The final 640 px model produces no box at 0.25. This illustrates the domain-shift limitation. It is **not** a validation result.
 
 ## 8. Limitations
 
-- 512 px input and a nano-sized model trade accuracy for feasibility on the available hardware.
+- A 640 px input and a nano-sized model trade accuracy for feasibility on the available hardware.
 - Annotation noise (loose boxes, unannotated damage) affects both training and the test labels.
 - Domain mix: three cameras and road types with different class mixes (KI-015).
 - No validation on Pakistani roads; no physical size, severity or structural assessment (docs/README limitations).

@@ -1,6 +1,6 @@
 # Qualitative Check on Local Bahawalpur Photographs
 
-**Status:** Done 2026-11-04. **This is a qualitative check, not a test set**: 3 photos, no annotated boxes, no accuracy is claimed.
+**Status:** Done 2026-11-04; re-run 2026-11-06 with the fine-tuned model. **This is a qualitative check, not a test set**: 3 photos, no annotated boxes, no accuracy is claimed.
 
 ## Photos
 
@@ -17,20 +17,31 @@ Privacy:
 | 114929 | Busy city market road | Mostly sound, worn and patched areas, a transverse patch joint; **no clear cracks or potholes** |
 | 115014 | Divided road at sunset | **Extensive cracking**: longitudinal and transverse cracks and an alligator-like network; repaired patches further ahead |
 
-## Result with the deployed model (`best-9d223a2c6364`, 512 px, as in the app)
+## Result with the deployed model (`best-ecdf1d968141`, 640 px, as in the app)
 
 | Photo | conf ≥ 0.10 | conf ≥ 0.25 (app default) | conf ≥ 0.50 |
 |---|---|---|---|
 | 111857 park-side | none | none | none |
 | 114929 market | none | none | none |
-| 115014 cracked | D00 0.12 (on real cracks) | **none** | none |
+| 115014 cracked | D20 0.19 (on the real crack network) | **none** | none |
 
 - **No false alarms** on the two roads without clear damage.
-- **The heavily cracked road was missed** at the app's threshold. The only box (0.12) lies on real cracks but is far too uncertain.
+- **The heavily cracked road is still missed** at the app's threshold. The only box (0.19) lies on the real crack network but is too uncertain.
+- Previous model (`best-9d223a2c6364`, 512 px): same outcome, with D00 0.12 as its only box.
+- Informal rickshaw photo (unknown source, not evidence): the previous model drew D20 0.31; the new model draws **nothing** at 0.25.
 
 ## Exploratory: input resolution (same model, not retrained)
 
-The photos are 3072 × 4080 px and are reduced to 512 px for the model, so hairline cracks become 1–2 px wide.
+The photos are 3072 × 4080 px and are reduced to the model's input size, so hairline cracks stay very thin.
+
+| Photo / view at conf ≥ 0.25 | 640 px | 1024 px | 1280 px |
+|---|---|---|---|
+| 115014 full photo | none | D20 0.40 | D20 0.36, D10 0.28 |
+| 115014 lower half (road surface) | none | none | none |
+| 114929 (both views, no clear damage) | none | none | none |
+| 111857 (both views) | none | none | none |
+
+Previous model, for comparison:
 
 | Photo / view at conf ≥ 0.25 | 512 px | 1024 px | 1280 px |
 |---|---|---|---|
@@ -40,9 +51,9 @@ The photos are 3072 × 4080 px and are reduced to 512 px for the model, so hairl
 | 111857 (both views) | none | none | none |
 
 Interpretation:
-- Making cracks larger in the model's view (cropping, or larger input) **sometimes** recovers detections on the cracked road.
-- The effect is **inconsistent**, and it introduced one possible false alarm, because the model was trained at 512 px.
-- The main crack network in the middle distance was still mostly missed.
+- A larger input **sometimes** recovers detections on the cracked road when the full photo is used.
+- Cropping to the road surface no longer helps, although it did for the previous model. The effect of size and framing is **inconsistent**.
+- The possible false alarm on the market road no longer appears. One photo cannot show whether this is a real improvement.
 
 ## Conclusion
 
@@ -50,6 +61,6 @@ The local photos repeat the pattern seen on the Indian dashcam test images:
 - the model avoids false alarms on sound roads
 - it **misses real, visible cracking** when the cracks are thin and small in a wide view
 
-The likely remedies are retraining at higher resolution and including locally collected, annotated images. Three photos cannot measure accuracy. A properly sized and annotated local set remains the most valuable next step.
+Fine-tuning at 640 px did not remove this weakness. The most likely remedy is locally collected, annotated training images. Three photos cannot measure accuracy. A properly sized and annotated local set remains the most valuable next step.
 
 Reproduce: `scripts/analyse_local_photos.py`, then `scripts/local_resolution_check.py`. The summary without images or metadata is in `docs/report/data/local_check_summary.json`.

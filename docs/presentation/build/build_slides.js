@@ -13,8 +13,11 @@ const J = (...p) => JSON.parse(fs.readFileSync(P(...p), "utf-8"));
 const FIG = (name) => P("docs", "report", "figures", name);
 
 // ----------------------------------------------------------------------------- data
-const RUN = "combined_v1_yolo11n_512_cpu_e20";
+const BASE_RUN = "combined_v1_yolo11n_512_cpu_e20";   // stage 1: 512 px
+const RUN = "finetune_640_e10";                       // stage 2: 640 px (deployed)
 const DET = J("models", "detector", "runs", RUN, "test_evaluation.json");
+const BASE_DET = J("models", "detector", "runs", BASE_RUN, "test_evaluation.json");
+const COMPARE = J("docs", "report", "data", "finetune_val.json");
 const BENCH = J("models", "detector", "inference_benchmark.json");
 const SUM = J("data", "processed", "rdd_combined_v1", "summary.json");
 const svmDirs = fs.readdirSync(P("models", "hog_svm"));
@@ -25,9 +28,13 @@ const SVM_IN = J("models", "hog_svm", svmInd, "metrics.json");
 const INSPECT = Object.fromEntries(["India", "China_MotorBike", "United_States"].map(
   (c) => [c, J("outputs", "dataset_inspection", `${c}.json`)]));
 const V1 = J("data", "processed", "rdd_india_v1", "summary.json");
-const hist = fs.readFileSync(P("models", "detector", "runs", RUN, "results.csv"), "utf-8").trim().split(/\r?\n/);
-const hdr = hist[0].split(",").map((s) => s.trim());
-const rows = hist.slice(1).map((l) => Object.fromEntries(l.split(",").map((v, i) => [hdr[i], Number(v)])));
+const readHist = (run) => {
+  const hist = fs.readFileSync(P("models", "detector", "runs", run, "results.csv"), "utf-8").trim().split(/\r?\n/);
+  const hdr = hist[0].split(",").map((s) => s.trim());
+  return hist.slice(1).map((l) => Object.fromEntries(l.split(",").map((v, i) => [hdr[i], Number(v)])));
+};
+const baseRows = readHist(BASE_RUN);
+const rows = [...baseRows, ...readHist(RUN).map((r) => ({ ...r, epoch: r.epoch + baseRows.length }))];  // stage 2 continues the numbering
 const CODES = ["D00", "D10", "D20", "D40"];
 const CLASS_NAMES = { D00: "Longitudinal crack", D10: "Transverse crack", D20: "Alligator crack", D40: "Pothole" };
 const f2 = (x) => x.toFixed(2), f3 = (x) => x.toFixed(3), n = (x) => x.toLocaleString("en-US");
@@ -252,15 +259,16 @@ s.addNotes("Painted lines are strong oriented edges, which is exactly what HOG e
 // ============================================================================= 10. YOLO training
 s = content("YOLO11n: transfer learning on a laptop CPU", "Methods and results");
 STAT(s, 0.5, 1.3, 2.6, "139 MHz", "GPU clock under load (thermal limit) → trained on CPU", "throttle stat");
-STAT(s, 0.5, 2.75, 2.6, "20", "epochs, ~21 h, resumable", "epochs stat");
+STAT(s, 0.5, 2.75, 2.6, "20 + 10", "epochs: 512 px (~21 h), then 640 px (~15 h)", "epochs stat");
 s.addChart(pres.charts.LINE, [
   { name: "mAP@50", labels: rows.map((r) => String(r.epoch)), values: rows.map((r) => r["metrics/mAP50(B)"]) },
   { name: "mAP@50–95", labels: rows.map((r) => String(r.epoch)), values: rows.map((r) => r["metrics/mAP50-95(B)"]) },
 ], { x: 3.4, y: 1.2, w: 6.1, h: 3.9, chartColors: [CLASS_HEX[0], CLASS_HEX[1]], lineSize: 2, lineDataSymbolSize: 5,
   showLegend: true, legendPos: "t", showTitle: true, title: "Validation mAP per epoch", valAxisMinVal: 0,
   valAxisMaxVal: 0.6, valAxisLabelFormatCode: "0.0", ...chartBase(), objectName: "training curve chart" });
-s.addNotes("COCO-pretrained YOLO11n, 512 px, batch 8. The GPU idles at 75 °C, the driver's target, so it ran at "
-  + "139 MHz under load; the CPU was 2.5× faster. Validation mAP was still rising at epoch 20.");
+s.addNotes("COCO-pretrained YOLO11n, batch 8: 20 epochs at 512 px, then 10 epochs of fine-tuning at 640 px from epoch 21, "
+  + "where the score restarts lower before rising. The GPU idles at 75 °C, the driver's target, so it ran at "
+  + "139 MHz under load; the CPU was 2.5× faster.");
 
 // ============================================================================= 11. Detector results
 s = content("Detector results on 2,172 unseen test images", "Methods and results");
@@ -276,8 +284,9 @@ s.addChart(pres.charts.BAR, [
   chartColors: ["5B6770", "A7B0B6", CLASS_HEX[0]], showValue: true, dataLabelPosition: "outEnd",
   dataLabelFormatCode: "0.00", valAxisMinVal: 0, valAxisMaxVal: 1, valAxisLabelFormatCode: "0.0",
   showLegend: true, legendPos: "t", showTitle: true, title: "Per class (test)", ...chartBase(), objectName: "detector class chart" });
-s.addNotes(`Evaluated once on the held-out test split. Test mAP@50 ${f3(O.mAP50)} is close to validation, so no `
-  + "overfitting to the validation set. Cracks are found best; potholes are mostly missed (low recall).");
+s.addNotes(`Final model on the held-out test split: mAP@50 ${f3(O.mAP50)}, slightly below validation, as expected. `
+  + `Speed measured on ${BENCH.on_mains ? "mains" : "battery"} power and varies with the laptop's state. `
+  + "Cracks are found best; potholes are mostly missed (low recall).");
 
 // ============================================================================= 12. Per country
 s = content("India, closest to Pakistan, is the hardest", "Methods and results");
@@ -295,7 +304,7 @@ TXT(s, [
     options: { bullet: true, breakLine: true } },
   { text: "Real performance on Pakistani roads is unknown", options: { bullet: true, bold: true } },
 ], { x: 6.0, y: 1.3, w: 3.5, h: 3.6, fontSize: 15, paraSpaceAfter: 10, objectName: "country notes" });
-s.addNotes("The key result for this project's setting. Likely causes: viewpoint, 512 px input, pothole-heavy class "
+s.addNotes("The key result for this project's setting. Likely causes: viewpoint, input size, pothole-heavy class "
   + "mix and many images without damage. These were not separately tested.");
 
 // ============================================================================= 12b. Local check
@@ -312,17 +321,17 @@ s.addTable([
   border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.45, objectName: "local check table" });
 TXT(s, [
   { text: "No false alarms on sound roads", options: { bullet: true, breakLine: true } },
-  { text: "Clearly cracked road missed: thin cracks shrink to 1–2 px at 512 px input", options: { bullet: true, breakLine: true } },
+  { text: `Clearly cracked road still missed at ${LOCAL.imgsz} px: its one box lies on the cracks, but scores below 0.25`, options: { bullet: true, breakLine: true } },
   { text: "Qualitative only: 3 photos, no annotated boxes, no accuracy claimed", options: { bullet: true, italic: true } },
 ], { x: 0.5, y: 3.4, w: 9.0, h: 1.6, fontSize: 15, paraSpaceAfter: 8, objectName: "local check notes" });
 s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not shown because they contain people "
-  + "and a number plate. Running the same model on a cropped or larger image sometimes found the cracks, but not "
-  + "consistently, so the fix is retraining at higher resolution with local data.");
+  + "and a number plate. Running the model on a larger image sometimes found the cracks, but not consistently. "
+  + "Fine-tuning at 640 px did not remove this weakness, so the most likely remedy is local, annotated training data.");
 
 // ============================================================================= 12c. Enhancement experiment
 const ENH = J("docs", "report", "data", "enhancement_val.json");
 s = content("Can image processing fix it without retraining?", "Methods and results");
-const enhLabels = { baseline: "Current method", clahe: "CLAHE contrast", imgsz640: "Larger input 640 px",
+const enhLabels = { baseline: "First-stage method", clahe: "CLAHE contrast", imgsz640: "Larger input 640 px",
   tiled: "Tiled zoom-in", clahe_tiled: "CLAHE + tiled" };
 const enhKeys = Object.keys(ENH.variants);
 s.addChart(pres.charts.BAR, [{ name: "Validation mAP@50", labels: enhKeys.map((k) => enhLabels[k]),
@@ -330,16 +339,36 @@ s.addChart(pres.charts.BAR, [{ name: "Validation mAP@50", labels: enhKeys.map((k
   { x: 0.5, y: 1.2, w: 5.4, h: 3.9, barDir: "bar", chartColors: [CLASS_HEX[0]], showValue: true,
     dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", valAxisMinVal: 0, valAxisMaxVal: 0.7,
     valAxisLabelFormatCode: "0.0", showLegend: false, showTitle: true,
-    title: `Validation mAP@50 (${n(ENH.images)} images, same model)`, ...chartBase(), objectName: "enhancement chart" });
+    title: `Validation mAP@50 (${n(ENH.images)} images, first-stage model)`, ...chartBase(), objectName: "enhancement chart" });
 TXT(s, [
   { text: "Decision rule fixed in advance: adopt only if val mAP@50–95 improves by ≥ 0.005", options: { bullet: true, breakLine: true } },
-  { text: "Nothing improved; current method kept", options: { bullet: true, bold: true, breakLine: true } },
+  { text: "Nothing improved; no variant adopted", options: { bullet: true, bold: true, breakLine: true } },
   { text: "CLAHE confuses a model trained on normal photos", options: { bullet: true, breakLine: true } },
   { text: "Tiles cut cracks at their borders", options: { bullet: true, breakLine: true } },
   { text: "Fix needs retraining, not inference tricks", options: { bullet: true } },
 ], { x: 6.1, y: 1.3, w: 3.4, h: 3.7, fontSize: 14, paraSpaceAfter: 8, objectName: "enhancement notes" });
 s.addNotes("A controlled experiment on the validation set. The test set was not touched because nothing was adopted. "
   + "It shows that image processing only helps if the model is trained on processed images.");
+
+// ============================================================================= 12d. Fine-tuning
+s = content("Retraining at 640 px: better overall, not on India", "Methods and results");
+const stageLabels = ["All", "China (motorbike)", "United States", "India (dashcam)"];
+const stageVals = (d) => [d.overall.mAP50, ...ctryKeys.map((k) => d.per_country[k].mAP50)];
+s.addChart(pres.charts.BAR, [
+  { name: `Stage 1 (${BASE_DET.imgsz} px)`, labels: stageLabels, values: stageVals(BASE_DET) },
+  { name: `Final model (${DET.imgsz} px)`, labels: stageLabels, values: stageVals(DET) },
+], { x: 0.5, y: 1.2, w: 5.4, h: 3.9, barDir: "col", barGrouping: "clustered", chartColors: ["A7B0B6", CLASS_HEX[0]],
+  showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", valAxisMinVal: 0, valAxisMaxVal: 1,
+  valAxisLabelFormatCode: "0.0", showLegend: true, legendPos: "t", showTitle: true, title: "Test mAP@50",
+  ...chartBase(), objectName: "fine-tuning chart" });
+TXT(s, [
+  { text: `Rule fixed in advance: validation mAP@50–95 ${f3(COMPARE.models.current.mAP50_95)} → ${f3(COMPARE.models.candidate.mAP50_95)}, so adopted`, options: { bullet: true, breakLine: true } },
+  { text: `Pothole recall at 0.25: ${f2(BASE_DET.error_analysis.per_class.D40.recall)} → ${f2(EA.per_class.D40.recall)}`, options: { bullet: true, breakLine: true } },
+  { text: `India did not clearly improve: validation ${f3(COMPARE.models.current.per_country.India.mAP50)} → ${f3(COMPARE.models.candidate.per_country.India.mAP50)}, test ${f3(BASE_DET.per_country.India.mAP50)} → ${f3(PC.India.mAP50)}`, options: { bullet: true, bold: true } },
+], { x: 6.1, y: 1.3, w: 3.4, h: 3.7, fontSize: 14, paraSpaceAfter: 8, objectName: "fine-tuning notes" });
+s.addNotes("10 more epochs at 640 px with a lower learning rate. The adoption rule was written before training finished. "
+  + "The gain comes from China and the US, so it cannot be read as an improvement on roads like Pakistan's. "
+  + "The test split had already been used once for the first-stage model.");
 
 // ============================================================================= 13. Errors
 s = content("Where the detector goes wrong", "Methods and results");

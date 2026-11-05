@@ -153,7 +153,8 @@ def fig_architecture(out: Path) -> None:
     plt.close(fig)
 
 
-DET_RUN = "combined_v1_yolo11n_512_cpu_e20"
+BASE_RUN = "combined_v1_yolo11n_512_cpu_e20"   # stage 1: 512 px
+DET_RUN = "finetune_640_e10"                   # stage 2: 640 px (deployed)
 
 
 def fig_detector_per_country(cfg, out: Path) -> None:
@@ -181,23 +182,28 @@ def fig_detector_per_country(cfg, out: Path) -> None:
 
 def fig_training_curve(cfg, out: Path) -> None:
     import pandas as pd
-    csv = cfg.path("models") / "detector" / "runs" / DET_RUN / "results.csv"
-    if not csv.is_file():
-        return
-    df = pd.read_csv(csv)
-    df.columns = [c.strip() for c in df.columns]
+    runs = cfg.path("models") / "detector" / "runs"
+    base, ft = pd.read_csv(runs / BASE_RUN / "results.csv"), pd.read_csv(runs / DET_RUN / "results.csv")
+    for df in (base, ft):
+        df.columns = [c.strip() for c in df.columns]
+    n_base = int(base["epoch"].max())
+    ft["epoch"] += n_base
     fig, ax = plt.subplots(figsize=(7.5, 3.2))
     for col, label, color in (("metrics/mAP50(B)", "mAP@50", CLASS_COLORS["D00"]),
                               ("metrics/mAP50-95(B)", "mAP@50–95", CLASS_COLORS["D10"])):
-        ax.plot(df["epoch"], df[col], color=color, linewidth=2, marker="o", markersize=3.5, label=label)
-        ax.annotate(f"{df[col].iloc[-1]:.3f}", (df["epoch"].iloc[-1], df[col].iloc[-1]), xytext=(6, -3),
-                    textcoords="offset points", fontsize=8.5, color=TEXT)
-    ax.set_xlabel("Epoch")
+        for i, df in enumerate((base, ft)):
+            ax.plot(df["epoch"], df[col], color=color, linewidth=2, marker="o", markersize=3.5, label=label if i == 0 else None)
+            ax.annotate(f"{df[col].iloc[-1]:.3f}", (df["epoch"].iloc[-1], df[col].iloc[-1]), xytext=(6, -3),
+                        textcoords="offset points", fontsize=8.5, color=TEXT)
+    ax.axvline(n_base + 0.5, color=MUTED, linewidth=1, linestyle="--")
+    ax.annotate("512 px", (n_base + 0.2, 0.02), ha="right", fontsize=8.5, color=MUTED)
+    ax.annotate("640 px", (n_base + 0.8, 0.02), ha="left", fontsize=8.5, color=MUTED)
+    ax.set_xlabel("Epoch (stage 2 continues the numbering)")
     ax.set_ylabel("Validation score")
-    ax.set_xticks(range(1, int(df["epoch"].max()) + 1))
-    ax.set_xlim(0.5, df["epoch"].max() + 1.5)
-    ax.set_ylim(0, 0.6)
-    ax.set_title("YOLO11n validation mAP during training (20 epochs, CPU)", loc="left", color=TEXT, fontsize=11)
+    ax.set_xticks(range(5, int(ft["epoch"].max()) + 1, 5))
+    ax.set_xlim(0.5, ft["epoch"].max() + 2.5)
+    ax.set_ylim(0, 0.7)
+    ax.set_title("YOLO11n validation mAP in two training stages (CPU)", loc="left", color=TEXT, fontsize=11)
     ax.legend(frameon=False, loc="upper left", fontsize=9)
     fig.tight_layout()
     fig.savefig(out / "fig_detector_training_curve.png")

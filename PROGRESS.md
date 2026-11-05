@@ -2,7 +2,7 @@
 
 Status labels: Not started · In progress · Blocked · Implemented · Tested · Verified
 
-## Current state (2026-10-23)
+## Current state (2026-11-06)
 
 | Area | Status |
 |---|---|
@@ -13,17 +13,27 @@ Status labels: Not started · In progress · Blocked · Implemented · Tested ·
 | Phase 4 — HOG + SVM baseline | **Verified**: trained and evaluated; test macro-F1 0.56 (5-way patch classification); per-country + error analysis in `docs/methodology_classical_ml.md` |
 | Phase 3 — OpenCV image-processing lab | **Tested** (51 tests); checked on synthetic + 2 real photos (`docs/methodology_image_processing.md`); UI page in Phase 6 |
 | Config, device selection, image I/O | Tested; device verified on real GPU |
-| Phase 5 — YOLO detector | **Verified**: 20 epochs trained (CPU), test-evaluated once (mAP50 0.502, mAP50–95 0.245; India 0.269), deployed as `best-9d223a2c6364`; app checked end to end in the browser with the real model |
+| Phase 5 — YOLO detector | **Verified**: 20 epochs at 512 px (test mAP50 0.502), then 10 fine-tuning epochs at 640 px (test mAP50 0.540, mAP50–95 0.273; India 0.279), deployed as `best-ecdf1d968141`; app checked end to end in the browser with the real model |
 | Detector evaluation / deployment scripts | Tested (unit + pipeline check on trial weights); awaiting the real model |
 | Docs: DL methodology, architecture, install/testing, report and slide outlines, demo script | Implemented (drafts; results sections pending) |
-| Academic report (.docx) | **Complete draft** (27 pages, all sections, built from result files). Awaiting student review and instructor title approval. |
+| Academic report (.docx) | **Complete draft** (30 pages, all sections, built from result files). Awaiting student review and instructor title approval. |
 | References | **Verified** (14) |
-| Slides (.pptx) | **Implemented** (17 slides incl. 1 backup; native charts from result files; validated; rendered and checked). Awaiting student review and rehearsal. |
+| Slides (.pptx) | **Implemented** (20 slides incl. 1 backup; native charts from result files; validated; rendered and checked). Awaiting student review and rehearsal. |
 | Phase 6 — Streamlit app, SQLite, reports | **Tested**: 7 pages render headlessly (AppTest, temp DB); inference/DB/service/report modules unit-tested; real-model end-to-end smoke test passes (trial weights); app checked in the browser. **Not yet verified with the real trained detector**, and upload flow not exercised in a browser (tool limitation). |
 
-Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
+Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 
 ## Log
+
+### 2026-11-05 — Fine-tuning finished; validation comparison (D-014)
+- Run `finetune_640_e10`: 10 epochs, 640 px, CPU, about 15 h, no interruptions. Ultralytics validation of best.pt: mAP50 0.566, mAP50–95 0.289.
+- `scripts/compare_models.py` (validation only, `map_eval`): current 0.5131 / 0.2544 at 512 px; candidate 0.5566 / 0.2759 at 640 px. Gain 0.0215 meets the rule. Results: `docs/report/data/finetune_val.json`.
+- Per country mAP50, current → candidate: China 0.672 → 0.775, US 0.439 → 0.476, **India 0.256 → 0.253 (no improvement)**.
+- 2026-11-06 test evaluation, once (`--imgsz 640`): P 0.579, R 0.520, **mAP50 0.540, mAP50–95 0.273**; China 0.739, US 0.465, India 0.279; D40 recall at 0.25: 0.278. Deployed as `best-ecdf1d968141`; old model backed up (`models/detector/best_20261106_030209.pt`, also in its run folder and in git history). `config/default.yaml` imgsz → 640.
+- Inference benchmark on mains: warm median 50 ms GPU, 107 ms CPU (battery run gave 101 / 284 ms and was discarded; the script now warns and records `on_mains`).
+- Local photos at 640 px: no false alarms on the two sound roads; **cracked road still missed at 0.25** (D20 0.19 on the crack network at 0.10). Informal rickshaw photo: no box at 0.25 (was D20 0.31).
+- Browser check found the evaluation page defaulting to the old run (sorted by folder time); fixed with a test. Sidebar runs now use their own training size.
+- Demo images unchanged, scores updated; rehearsed through the pipeline with a temporary database, upload not clicked in the browser. Report rebuilt (30 pages), slides rebuilt (20). Tests: 212 unit + 7 smoke (smoke last run before the final small UI fix).
 
 ### 2026-11-04 — Inference-time enhancement experiment (D-013)
 - New: `src/evaluation/map_eval.py` (mAP via Ultralytics' ap_per_class; 6 tests), `src/detection/enhance.py` (CLAHE preprocessing, tiled inference, per-class NMS merge; 10 tests), `scripts/enhancement_experiment.py`.
@@ -99,7 +109,7 @@ Tests: `pytest` → 110 passed; `pytest -m smoke` → 4 passed.
 - Environment audit; RDD2022 metadata verified via figshare API.
 
 ## Next action
-University Edition v1.0 is complete (tag `v1.0-university`, docs/completion_checklist.md). Remaining items are the student's:
+University Edition is complete, with the fine-tuned detector deployed (docs/completion_checklist.md). Remaining items are the student's:
 1. Instructor approval of the title (then remove "awaits approval" from the report and slides, and rename the report without `_DRAFT`).
 2. Review the report and slides; rehearse the demo personally.
 3. ~~Make an off-machine backup (KI-020).~~ Done 2026-10-29: private GitHub repository `ismailkarimkhan-byte/Road-Inspection-ai` (remote `origin`).

@@ -8,7 +8,7 @@ Criteria from the project guide (§20). Checked on **2026-10-27** against eviden
 | 2 | The application processes real sample images | **Verified** | Browser checks with RDD2022 test images and the user's photo (docs/demo_script.md rehearsal record; PROGRESS 2026-10-27) |
 | 3 | Image-processing operations work | **Verified** | 51 unit tests (`tests/test_operations.py`); real-photo outputs in `docs/methodology_image_processing.md` |
 | 4 | Classical ML baseline runs with genuine evaluation results | **Verified** | `models/hog_svm/rdd_combined_v1_20261023_2025/metrics.json` (test macro-F1 0.555), per-country results, confusion matrix |
-| 5 | Detector has verified saved weights and working inference | **Verified** | `models/detector/best.pt` (`best-9d223a2c6364`, `deployed.json`); smoke test `tests/smoke/test_end_to_end.py` uses the real model; app rehearsal |
+| 5 | Detector has verified saved weights and working inference | **Verified** | `models/detector/best.pt` (`best-ecdf1d968141` since 2026-11-06, `deployed.json`); smoke test `tests/smoke/test_end_to_end.py` uses the real model; app rehearsal |
 | 6 | Evaluation metrics come from real experiments | **Verified** | `test_evaluation.json` (`reportable: true`, 2,172 test images); report and slides read numbers from files at build time |
 | 7 | The application works end to end | **Verified** | Rehearsal: upload → detect → threshold → save → saved list → report preview (temporary DB) |
 | 8 | Core tests pass | **Verified** | `pytest`: 193 passed; `pytest -m smoke`: 7 passed (2026-10-27) |

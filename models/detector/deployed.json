@@ -1,48 +1,48 @@
 {
-  "deployed": "2026-10-27T03:06:01",
-  "source_run": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20",
-  "source_weights": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20\\weights\\best.pt",
-  "sha256": "9d223a2c636451c49b6bcf5b86183cb665e70abd79aad4bee44f1f888d7e618c",
-  "version": "best-9d223a2c6364",
-  "previous_model_backup": null,
+  "deployed": "2026-11-06T03:02:09",
+  "source_run": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\finetune_640_e10",
+  "source_weights": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\finetune_640_e10\\weights\\best.pt",
+  "sha256": "ecdf1d96814163536071695d8e36d5c30110a9ee51d560297ec24cf1990cc7e2",
+  "version": "best-ecdf1d968141",
+  "previous_model_backup": "G:\\Python\\Road Inspection AI\\models\\detector\\best_20261106_030209.pt",
   "test_overall": {
-    "precision": 0.5493,
-    "recall": 0.4895,
-    "mAP50": 0.502,
-    "mAP50_95": 0.2448,
+    "precision": 0.5787,
+    "recall": 0.5201,
+    "mAP50": 0.5403,
+    "mAP50_95": 0.2731,
     "per_class": {
       "D00": {
-        "precision": 0.5709,
-        "recall": 0.6089,
-        "mAP50": 0.6031,
-        "mAP50_95": 0.3326
+        "precision": 0.5923,
+        "recall": 0.6518,
+        "mAP50": 0.632,
+        "mAP50_95": 0.3617
       },
       "D10": {
-        "precision": 0.5033,
-        "recall": 0.5938,
-        "mAP50": 0.5526,
-        "mAP50_95": 0.2597
+        "precision": 0.5449,
+        "recall": 0.6419,
+        "mAP50": 0.6238,
+        "mAP50_95": 0.3042
       },
       "D20": {
-        "precision": 0.58,
-        "recall": 0.4915,
-        "mAP50": 0.527,
-        "mAP50_95": 0.2579
+        "precision": 0.6108,
+        "recall": 0.5042,
+        "mAP50": 0.544,
+        "mAP50_95": 0.2728
       },
       "D40": {
-        "precision": 0.5432,
-        "recall": 0.2639,
-        "mAP50": 0.3254,
-        "mAP50_95": 0.1289
+        "precision": 0.5669,
+        "recall": 0.2824,
+        "mAP50": 0.3615,
+        "mAP50_95": 0.1538
       }
     },
     "speed_ms_per_image": {
-      "preprocess": 2.86,
-      "inference": 98.12,
+      "preprocess": 2.24,
+      "inference": 51.23,
       "loss": 0.0,
-      "postprocess": 4.81
+      "postprocess": 2.25
     },
-    "plots_dir": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\combined_v1_yolo11n_512_cpu_e20\\test_eval\\all"
+    "plots_dir": "G:\\Python\\Road Inspection AI\\models\\detector\\runs\\finetune_640_e10\\test_eval\\all"
   },
   "evaluated": true
 }

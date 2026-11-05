@@ -9,6 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+import yaml
 
 from src.config import Config
 
@@ -37,6 +38,28 @@ def available_weights(cfg: Config) -> list[WeightsOption]:
             trial = name.startswith("trial")
             options.append(WeightsOption(p.resolve(), f"Run: {name}" + (" (timing trial, not for use)" if trial else ""), trial))
     return options
+
+
+def weights_imgsz(path: Path, default: int) -> int:
+    """Input size a run's weights were trained at (from its args.yaml); deployed weights use ``default``."""
+    args = load_yaml_or_none(Path(path).parent.parent / "args.yaml")
+    return int(args["imgsz"]) if args and "imgsz" in args else default
+
+
+def load_yaml_or_none(path: Path) -> dict | None:
+    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def runs_deployed_first(cfg: Config) -> list[Path]:
+    """Training run folders (no timing trials): the deployed model's run first, then newest first."""
+    runs = cfg.path("models") / "detector" / "runs"
+    if not runs.is_dir():
+        return []
+    dirs = sorted([d for d in runs.glob("*") if d.is_dir() and not d.name.startswith("trial")],
+                  key=lambda d: d.stat().st_mtime, reverse=True)
+    deployed = load_json(cfg.path("models") / "detector" / "deployed.json") or {}
+    name = Path(deployed.get("source_run", "")).name
+    return sorted(dirs, key=lambda d: d.name != name)   # stable: keeps newest-first for the rest
 
 
 def latest_dir(parent: Path, prefix: str = "") -> Path | None:

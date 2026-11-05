@@ -38,7 +38,7 @@ All commands are run from the project folder with `.venv\Scripts\python.exe`.
 | Check labels visually | `scripts\visualize_labels.py --name rdd_combined_v1` | < 1 min |
 | HOG+SVM baseline | `scripts\train_hog_svm.py --dataset rdd_combined_v1` | ≈ 12 min |
 | Per-country baseline results | `scripts\hog_svm_per_country.py --run models\hog_svm\<run> --dataset rdd_combined_v1` | < 1 min |
-| Train the detector | `scripts\train_detector.py --dataset rdd_combined_v1 --epochs 20 --imgsz 512 --batch 8 --device cpu` | ≈ 27–29 h on CPU |
+| Train the detector | `scripts\train_detector.py --dataset rdd_combined_v1 --epochs 20 --imgsz 512 --batch 8 --device cpu` | ≈ 21–29 h on CPU; stage 2 fine-tuning at 640 px: ≈ 15 h (full command in the README) |
 | Resume after interruption | `scripts\train_detector.py --resume models\detector\runs\<run>` | |
 | Test-set evaluation | `scripts\evaluate_detector.py --run models\detector\runs\<run> --dataset rdd_combined_v1` | to be measured |
 | Make it the app's model | `scripts\deploy_detector.py --run models\detector\runs\<run>` | seconds |

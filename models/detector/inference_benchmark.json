@@ -1,22 +1,23 @@
 {
   "weights": "models\\detector\\best.pt",
   "images": 30,
-  "imgsz": 512,
-  "measured": "2026-10-27T03:18:28",
+  "imgsz": 640,
+  "on_mains": true,
+  "measured": "2026-11-06T03:21:33",
   "devices": {
     "cpu": {
       "name": "CPU requested in configuration",
-      "first_call_ms": 2534,
-      "warm_median_ms": 57,
-      "min_ms": 52,
-      "max_ms": 136
+      "first_call_ms": 3080,
+      "warm_median_ms": 107,
+      "min_ms": 98,
+      "max_ms": 117
     },
     "cuda:0": {
       "name": "CUDA self-test passed",
-      "first_call_ms": 503,
-      "warm_median_ms": 23,
-      "min_ms": 20,
-      "max_ms": 25
+      "first_call_ms": 1005,
+      "warm_median_ms": 50,
+      "min_ms": 35,
+      "max_ms": 111
     }
   }
 }
