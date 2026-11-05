@@ -25,6 +25,10 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 
 ## Log
 
+### 2026-11-06 — Local photo collection planned (D-016)
+- Exploratory full-resolution tiles on the 3 local photos raised scores on the cracked road, but also put boxes on plain asphalt on all 3, so they were not added to the app. The test script was temporary.
+- Student agreed to take 20–30 photos: guide in `docs/local_photo_guide.md`, folders `data/local_pakistan/new_photos/{cracked,sound}/` (not committed). **Next action: wait for the photos, check them, choose test roads before labelling, set up the labelling tool, write the adoption rule.**
+
 ### 2026-11-06 — 1280 px option tested and rejected (D-015)
 - The student's upload of the 3 local photos gave "no damage"; reproduced with the app's code at conf 0.25 (not a bug). Two roads have no clear cracks; the cracked road is a real miss.
 - Rule fixed first. Validation, deployed model: 640 px mAP50 0.557, mAP50–95 0.276; 1280 px 0.305, 0.115. Condition 1 failed (allowed drop 0.10), condition 2 passed (6.7 % → 4.9 %). **Setting not added**; the app is unchanged. Results: `docs/report/data/high_detail_val.json`.
