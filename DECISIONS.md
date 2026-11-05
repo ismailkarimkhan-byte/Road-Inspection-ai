@@ -2,6 +2,9 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-017 — Area-average large photos before detection (2026-11-06, Implemented)
+WhatsApp copies of the local photos were detected better than the originals. Cause: the library shrank 4,080-px photos to the input size in one bilinear step, which can erase thin cracks. `YoloDetector.predict` now area-averages any image with a side over 2× the input size down to the input size and maps the boxes back. No adoption rule was needed, because the largest dataset image is 720 px and is never changed, so validation and test results cannot change. Checked on the 3 local photos in the running app: cracked road D20 0.39 and 0.25 at conf 0.25; two sound roads none, even at 0.10. These photos revealed the bug, so they are **not independent evidence**. The new photos in D-016 are now used first to measure this; fine-tuning on them follows only if the score shows it is needed.
+
 ## D-016 — Collect local photos for tile-based fine-tuning and a local test set (2026-11-06, Approved by the user; photos pending)
 Exploratory check on the 3 local photos with full-resolution tiles (640/960/1280 px, deployed model): scores on the cracked road rose (up to D20 0.72), but boxes also landed on plain asphalt on all 3 photos, so the method was not added to the app. Almost every box was D20, which suggests that close-up asphalt texture is being confused with cracking. Tile-based inference on dataset images had already been rejected (D-013). Plan: the student takes 20–30 photos from at least 8 roads (`docs/local_photo_guide.md`). Test roads are chosen before labelling and kept out of training. The 3 existing photos have already been inspected, so they are used for training only, never for testing. The student confirms all labels; none are invented. The adoption rule is to be written before any fine-tuning result is seen.
 

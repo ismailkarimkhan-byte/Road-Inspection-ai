@@ -1,6 +1,6 @@
 # Local Road Photo Guide
 
-**Goal:** 20–30 new photos of real roads, to teach the model what local asphalt and cracks look like up close, and to measure a real score on Pakistani roads.
+**Goal:** 20–30 new photos of real roads, first to measure a real score on Pakistani roads with the resizing fix (D-017), and then, if the score shows it is needed, to teach the model what local asphalt and cracks look like.
 
 ## What to take
 
@@ -18,6 +18,7 @@
 3. **Vary the distance:** some cracks about 1–2 metres away, others about 5 metres away.
 4. **Take photos in daylight.** Avoid sunset, strong glare, heavy shadow and rain.
 5. **Keep the phone still** and check that the photo is sharp. Use the normal camera, with no filter or zoom.
+6. **Copy the original files from the phone with a cable or Google Drive, not WhatsApp.** WhatsApp shrinks photos, and the results need to reflect real originals.
 
 ## Safety and privacy
 
@@ -40,5 +41,5 @@ Copy the photos into the folders and tell Claude. Claude then:
 1. checks that they are sharp and usable
 2. chooses the test roads before any labelling, and keeps them out of training
 3. sets up the labelling tool, where you confirm or correct the damage boxes
-4. fine-tunes the model, about 15 hours or more on the laptop, using a pass/fail rule written down in advance
-5. reports the real score on the test roads, whatever it is
+4. measures the current model on the test roads and reports the real score, whatever it is
+5. fine-tunes the model only if that score shows it is needed (about 15 hours or more on the laptop), using a pass/fail rule written down in advance

@@ -350,7 +350,8 @@ if DET:
       f"for China, {pcn['United_States']['mAP50']:.2f} for the United States and {pcn['India']['mAP50']:.2f} for India, "
       "the subset closest to Pakistani conditions, which fine-tuning did not clearly improve. Potholes were most "
       "often missed. A qualitative check on three "
-      "photographs of Bahawalpur roads showed no false alarms on sound roads but missed clearly visible cracking. A "
+      "photographs of Bahawalpur roads exposed an image-resizing defect, now fixed; the system then flagged the cracked "
+      "road and raised no false alarms on the two sound roads, although three photographs are not proof. A "
       "Streamlit application detects, counts and records damage with traceable model versions and reports. "
       "Performance on Pakistani roads remains unvalidated, and the system provides screening support, not "
       "engineering assessment.")
@@ -845,25 +846,25 @@ if LOCAL:
           f"Final detector on three local photographs ({LOCAL['imgsz']} px input, as in the application).", [3.6, 4.4, 3.6, 4.4])
     cracked = next(p for p in LOCAL["photos"] if "cracking" in p["label"])
     rc = {(x["imgsz"], x["view"]): x["detections"] for x in cracked["resolution_check_conf_0.25"]}
-    prev = next(p for p in LOCAL["previous_model"]["photos"] if p["id"] == cracked["id"])
-    prev_rc = {(x["imgsz"], x["view"]): x["detections"] for x in prev["resolution_check_conf_0.25"]}
-    P("The final detector produced no false alarms on the two roads without clear damage, but it still missed the "
-      "heavily cracked road at the application's threshold. Its only box "
-      f"({_fmt(cracked['detections_by_threshold']['0.1'])}) lay on the real crack network but was too uncertain; the "
-      f"first-stage model gave only {_fmt(prev['detections_by_threshold']['0.1'])}. The photographs are 3,072 × 4,080 "
-      f"pixels and are reduced to {LOCAL['imgsz']} pixels for the model, so hairline cracks stay very thin. In an "
-      f"exploratory re-run of the same model, a 1,024-pixel input on the full photograph gave "
-      f"{_fmt(rc.get((1024, 'full photo'), []))} and a 1,280-pixel input gave {_fmt(rc.get((1280, 'full photo'), []))}, "
-      f"but cropping to the road surface gave {_fmt(rc.get((LOCAL['imgsz'], 'lower half (road surface)'), []))}, where "
-      f"the first-stage model had given {_fmt(prev_rc.get((512, 'lower half (road surface)'), []))}. The effect of "
-      "input size therefore remains inconsistent. A 1,280-pixel option was considered for the application, under a "
-      "rule fixed in advance. It was rejected because validation mAP@50 fell from "
-      f"{HIGH['models']['current']['mAP50']:.3f} to {HIGH['models']['candidate']['mAP50']:.3f}, far more than the "
-      "allowed 0.10. The validation images are much smaller than phone photographs, so this does not settle how that "
-      "size behaves on phone photographs, but three unannotated photographs cannot justify the option. The local "
-      "photographs show the same weakness as the Indian dashcam "
-      "images: visible but thin cracks in wide views are missed. Fine-tuning at a moderately higher resolution did "
-      "not remove this weakness, so local, annotated training images are the most likely remedy.")
+    before = next(p for p in LOCAL["before_resize_fix"]["photos"] if p["id"] == cracked["id"])
+    P("At first the application reported no damage on the cracked road, even though the cracks are clearly visible; "
+      f"its only box was {_fmt(before['detections_by_threshold']['0.1'])}. Fine-tuning at a higher resolution did not "
+      "solve this, and neither did a 1,280-pixel input, which was rejected under a rule fixed in advance because "
+      f"validation mAP@50 fell from {HIGH['models']['current']['mAP50']:.3f} to {HIGH['models']['candidate']['mAP50']:.3f}. "
+      "Full-resolution tiles raised the scores but also placed boxes on plain asphalt on all three photographs, so "
+      "they were not adopted either.")
+    P("The cause was found by accident: a compressed copy of the same photograph, received through a messaging "
+      "application, was detected better than the original. The photographs are 3,072 × 4,080 pixels, and the detection "
+      "library reduced them to the model's input size in one bilinear step. At a reduction of more than six times, that "
+      "step samples only a few source pixels, so cracks only a few pixels wide can disappear. The application now "
+      f"area-averages any photograph more than twice the input size down to {LOCAL['imgsz']} pixels. Dataset images are at "
+      "most 720 pixels, so this change never touches them, and all validation and test results above are unaffected.")
+    P(f"With this correction, the cracked road gives {_fmt(cracked['detections_by_threshold']['0.25'])} at the "
+      "application's threshold, and the larger box covers the visible crack network, while the two sound roads give no "
+      "boxes even at confidence 0.10. The result was also confirmed by uploading all three original photographs in the "
+      "running application. The boxes are coarse and do not outline individual cracks. These three photographs are "
+      "how the defect was found, so they are not independent evidence of performance. New, annotated local photographs "
+      "are needed to measure it.")
 else:
     PENDING_NOTE("Local photographs not analysed (docs/report/data/local_check_summary.json missing).")
 
@@ -891,10 +892,11 @@ if DET:
       "damage with a different extent from the annotator's, so they understate how often the model draws attention "
       "to genuinely damaged areas. Both effects are acknowledged rather than corrected, because correcting them would "
       "require re-annotating data.")
-    P("For use on Pakistani roads, the evidence points one way. On Indian dashcam images and on the student's three "
-      "Bahawalpur photographs, the detector rarely raised false alarms on sound roads but missed thin cracks in wide "
-      "views. It is unreliable for potholes and for dashcam-style images, and its real performance in Pakistan is "
-      "unmeasured. A properly collected and annotated local test set is the most valuable next step.")
+    P("For use on Pakistani roads, the evidence is limited. The student's three Bahawalpur photographs now give "
+      "sensible results, but they are too few and were used to find the resizing defect. On Indian dashcam images, the "
+      "closest labelled data, the detector still misses much of the damage. It is unreliable for potholes and for "
+      "dashcam-style images, and its real performance in Pakistan is unmeasured. A properly collected and annotated "
+      "local test set is the most valuable next step.")
 else:
     PENDING_NOTE("Discussion pending detector results.")
 
@@ -938,7 +940,7 @@ if DET:
          "potholes)."])
     P("Future work, in order of expected value:")
     BUL(["**Collect and annotate a Pakistani test set**, with documented provenance and permission, to measure "
-         "real local performance.",
+         "real local performance, including whether the resizing correction holds on new photographs.",
          f"**Train with a larger input size or model** on adequate hardware, to improve small and distant potholes; {FT_ARGS['imgsz']} pixels helped overall but not clearly on Indian images.",
          "**Train for more epochs**, since validation mAP@50 was still rising at the last fine-tuning epoch.",
          "**Reduce false alarms on road markings**, for example with more training examples of markings.",

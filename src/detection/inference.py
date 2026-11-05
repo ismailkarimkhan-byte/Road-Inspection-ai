@@ -146,6 +146,20 @@ def draw_detections(image_bgr: np.ndarray, dets: list[Detection]) -> np.ndarray:
     return out
 
 
+def shrink_large_image(image_bgr: np.ndarray, imgsz: int) -> tuple[np.ndarray, float]:
+    """Area-average photos more than twice the model input size down to it; return (image, scale).
+
+    Ultralytics resizes with bilinear interpolation, which samples only a few source pixels. Shrinking a 4,080-px
+    phone photo 6× that way skips most pixels and can erase thin cracks. Dataset images (at most 720 px) are never
+    changed by this, so validation and test results are unaffected.
+    """
+    h, w = image_bgr.shape[:2]
+    if max(h, w) <= 2 * imgsz:
+        return image_bgr, 1.0
+    scale = imgsz / max(h, w)
+    return cv2.resize(image_bgr, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA), scale
+
+
 class YoloDetector:
     """Ultralytics YOLO wrapper with CPU fallback. Raises ``ModelNotAvailableError`` if weights are missing."""
 
@@ -181,12 +195,13 @@ class YoloDetector:
     def predict(self, image_bgr: np.ndarray, conf: float, iou: float) -> InferenceResult:
         conf, iou = validate_threshold(conf), validate_threshold(iou, "IoU threshold")
         t0 = time.perf_counter()
-        r = self._model.predict(image_bgr, conf=conf, iou=iou, imgsz=self.imgsz,
+        model_input, scale = shrink_large_image(image_bgr, self.imgsz)
+        r = self._model.predict(model_input, conf=conf, iou=iou, imgsz=self.imgsz,
                                 device=self._device, verbose=False)[0]
         ms = (time.perf_counter() - t0) * 1000
         b = r.boxes
-        dets = parse_boxes(b.xyxy.cpu().numpy(), b.conf.cpu().numpy(), b.cls.cpu().numpy(),
-                           r.names, self.class_names)
+        dets = parse_boxes(b.xyxy.cpu().numpy() / scale, b.conf.cpu().numpy(), b.cls.cpu().numpy(),
+                           r.names, self.class_names)  # boxes in original-image pixels
         h, w = image_bgr.shape[:2]
         return InferenceResult(filter_by_confidence(dets, conf), self.info, conf, iou, round(ms, 1), (w, h))
 

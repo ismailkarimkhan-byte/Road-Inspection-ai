@@ -322,14 +322,15 @@ s.addTable([
   border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.45, objectName: "local check table" });
 TXT(s, [
   { text: "No false alarms on sound roads", options: { bullet: true, breakLine: true } },
-  { text: `Clearly cracked road still missed at ${LOCAL.imgsz} px: its one box lies on the cracks, but scores below 0.25`, options: { bullet: true, breakLine: true } },
-  { text: "Qualitative only: 3 photos, no annotated boxes, no accuracy claimed", options: { bullet: true, italic: true } },
+  { text: "A resizing bug was hiding the cracks in large photos; after the fix, the cracked road is flagged", options: { bullet: true, breakLine: true } },
+  { text: "Qualitative only: these 3 photos revealed the bug, so they are not proof; no accuracy claimed", options: { bullet: true, italic: true } },
 ], { x: 0.5, y: 3.4, w: 9.0, h: 1.6, fontSize: 15, paraSpaceAfter: 8, objectName: "local check notes" });
 s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not shown because they contain people "
-  + "and a number plate. Running the model on a larger image sometimes found the cracks, but not consistently. "
-  + "A 1,280 px option was rejected under a rule fixed in advance, because validation mAP@50 fell from "
-  + `${f3(HIGH.models.current.mAP50)} to ${f3(HIGH.models.candidate.mAP50)}. `
-  + "Fine-tuning at 640 px did not remove this weakness, so the most likely remedy is local, annotated training data.");
+  + "and a number plate. At first the cracked road was missed. A compressed copy of the same photo did better, which "
+  + "exposed the cause: the library shrank 4,080-pixel photos to 640 in one step, skipping most pixels and erasing thin "
+  + "cracks. The app now shrinks large photos properly. Dataset images are small, so test scores did not change. "
+  + `A 1,280 px option was also rejected under a rule fixed in advance (validation mAP@50 ${f3(HIGH.models.current.mAP50)} → ${f3(HIGH.models.candidate.mAP50)}). `
+  + "New annotated local photos are still needed to measure real performance.");
 
 // ============================================================================= 12c. Enhancement experiment
 const ENH = J("docs", "report", "data", "enhancement_val.json");

@@ -1,6 +1,6 @@
 # Qualitative Check on Local Bahawalpur Photographs
 
-**Status:** Done 2026-11-04; re-run 2026-11-06 with the fine-tuned model. **This is a qualitative check, not a test set**: 3 photos, no annotated boxes, no accuracy is claimed.
+**Status:** Done 2026-11-04; re-run 2026-11-06 with the fine-tuned model and the resizing fix (D-017). **This is a qualitative check, not a test set**: 3 photos, no annotated boxes, no accuracy is claimed.
 
 ## Photos
 
@@ -17,56 +17,38 @@ Privacy:
 | 114929 | Busy city market road | Mostly sound, worn and patched areas, a transverse patch joint; **no clear cracks or potholes** |
 | 115014 | Divided road at sunset | **Extensive cracking**: longitudinal and transverse cracks and an alligator-like network; repaired patches further ahead |
 
-## Result with the deployed model (`best-ecdf1d968141`, 640 px, as in the app)
+## Result with the deployed model (`best-ecdf1d968141`, 640 px, resizing fix applied)
 
 | Photo | conf ≥ 0.10 | conf ≥ 0.25 (app default) | conf ≥ 0.50 |
 |---|---|---|---|
 | 111857 park-side | none | none | none |
 | 114929 market | none | none | none |
-| 115014 cracked | D20 0.19 (on the real crack network) | **none** | none |
+| 115014 cracked | D20 0.39, D20 0.25, D20 0.12, D40 0.10 | **D20 0.39, D20 0.25** | none |
 
-- **No false alarms** on the two roads without clear damage.
-- **The heavily cracked road is still missed** at the app's threshold. The only box (0.19) lies on the real crack network but is too uncertain.
-- Previous model (`best-9d223a2c6364`, 512 px): same outcome, with D00 0.12 as its only box.
-- Informal rickshaw photo (unknown source, not evidence): the previous model drew D20 0.31; the new model draws **nothing** at 0.25.
+- **The cracked road is now flagged** at the default threshold. The larger box covers the visible crack network. The boxes are coarse and do not outline each crack.
+- **No false alarms** on the two roads without clear damage, even at 0.10.
+- Confirmed by uploading all three original photos in the running app (2026-11-06).
+- Informal rickshaw photo (640 × 480, unknown source, not evidence): no box at 0.25. The fix does not apply to a photo this small.
 
-## Exploratory: input resolution (same model, not retrained)
+## How the bug was found (D-017)
 
-The photos are 3072 × 4080 px and are reduced to the model's input size, so hairline cracks stay very thin.
+WhatsApp copies of the same photos (963 × 1280) did better than the originals: D20 0.41 and 0.27 on the cracked road. The cause was resizing. The detection library shrank a 4,080-px photo to 640 px in one bilinear step, which samples only a few source pixels and can erase cracks a few pixels wide. The app now area-averages photos more than twice the input size down to the input size. The largest dataset image is 720 px, so **no validation or test result changes**.
 
-| Photo / view at conf ≥ 0.25 | 640 px | 1024 px | 1280 px |
-|---|---|---|---|
-| 115014 full photo | none | D20 0.40 | D20 0.36, D10 0.28 |
-| 115014 lower half (road surface) | none | none | none |
-| 114929 (both views, no clear damage) | none | none | none |
-| 111857 (both views) | none | none | none |
+| Cracked photo, default model at conf ≥ 0.25 | Result |
+|---|---|
+| Original, before the fix | none (best box D20 0.19) |
+| WhatsApp copy | D20 0.41, D20 0.27 |
+| Area-averaged to 640 / 960 / 1280 px | D20 0.39, 0.25 / D20 0.42, 0.26 / D20 0.38, 0.25 |
+| Area-averaged to 1920 px | none (best box D20 0.23) |
 
-Previous model, for comparison:
+## Other approaches tried
 
-| Photo / view at conf ≥ 0.25 | 512 px | 1024 px | 1280 px |
-|---|---|---|---|
-| 115014 full photo | none | D20 0.34, D20 0.28 | D00 0.43 |
-| 115014 lower half (road surface) | D00 0.45 | D00 0.34 | none |
-| 114929 full photo (no clear damage) | none | D20 0.28 (possible false alarm) | none |
-| 111857 (both views) | none | none | none |
-
-Interpretation:
-- A larger input **sometimes** recovers detections on the cracked road when the full photo is used.
-- Cropping to the road surface no longer helps, although it did for the previous model. The effect of size and framing is **inconsistent**.
-- The possible false alarm on the market road no longer appears. One photo cannot show whether this is a real improvement.
-
-## A 1280 px option was tested and rejected (D-015)
-
-On these 3 photos, 1280 px found the cracks at conf ≥ 0.25 with no false alarms. Under a rule fixed in advance, it was then tested on the 2,174 validation images: mAP@50 fell from 0.557 to 0.305 (allowed drop: 0.10), so it was **not added to the app**. The dataset images are much smaller than phone photos, so this does not settle how 1280 px behaves on phone photos, but 3 unannotated photos cannot justify the option.
-
-For now, the app's confidence slider can be lowered. At 0.15 the cracked road shows D20 0.19 and the other two photos stay clean, but a lower threshold can bring more false alarms on other photos.
+- **1280 px input (D-015):** rejected under a rule fixed in advance. Validation mAP@50 fell from 0.557 to 0.305.
+- **Full-resolution tiles (D-016):** scores rose, but boxes landed on plain asphalt on all 3 photos, so they were not adopted.
+- **Previous model (`best-9d223a2c6364`, 512 px, before the fix):** only D00 0.12 on the cracked road.
 
 ## Conclusion
 
-The local photos repeat the pattern seen on the Indian dashcam test images:
-- the model avoids false alarms on sound roads
-- it **misses real, visible cracking** when the cracks are thin and small in a wide view
-
-Fine-tuning at 640 px did not remove this weakness. The most likely remedy is locally collected, annotated training images. Three photos cannot measure accuracy. A properly sized and annotated local set remains the most valuable next step.
+The three photos now give sensible results, **but they are not proof**: they are how the bug was found, and they have no annotated boxes. New photos are needed to measure real performance on local roads (`docs/local_photo_guide.md`). Three photos cannot measure accuracy.
 
 Reproduce: `scripts/analyse_local_photos.py`, then `scripts/local_resolution_check.py`. The summary without images or metadata is in `docs/report/data/local_check_summary.json`.

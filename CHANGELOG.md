@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed — 2026-11-06
+- Large phone photos lost thin cracks when shrunk in one bilinear step (D-017). They are now area-averaged first. Dataset results are unaffected.
+
 ### Added — 2026-11-06
 - Tested an optional 1280 px mode for phone photos under a pre-registered rule (D-015). Rejected: validation mAP@50 0.557 → 0.305. `--out` option on `scripts/compare_models.py`; result recorded in the report, slide notes and `docs/local_check.md`.
 

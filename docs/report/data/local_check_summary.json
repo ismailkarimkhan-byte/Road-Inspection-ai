@@ -100,21 +100,33 @@
       "observed_damage": "Observed by Claude (not an engineer; to be confirmed by student): extensive cracking - long longitudinal cracks, transverse cracks and an interconnected crack network (alligator-like) in the foreground and middle; light-coloured patches/repairs further ahead",
       "detections_by_threshold": {
         "0.1": [
-          "D20 0.188"
+          "D20 0.389",
+          "D20 0.25",
+          "D20 0.123",
+          "D40 0.102"
         ],
-        "0.25": [],
+        "0.25": [
+          "D20 0.389",
+          "D20 0.25"
+        ],
         "0.5": []
       },
       "resolution_check_conf_0.25": [
         {
           "imgsz": 640,
           "view": "full photo",
-          "detections": []
+          "detections": [
+            "D20 0.39",
+            "D20 0.25"
+          ]
         },
         {
           "imgsz": 640,
           "view": "lower half (road surface)",
-          "detections": []
+          "detections": [
+            "D00 0.51",
+            "D20 0.28"
+          ]
         },
         {
           "imgsz": 1024,
@@ -132,8 +144,7 @@
           "imgsz": 1280,
           "view": "full photo",
           "detections": [
-            "D20 0.36",
-            "D10 0.28"
+            "D20 0.47"
           ]
         },
         {
@@ -290,5 +301,138 @@
       "D20 0.31"
     ],
     "current_model_conf_0.25": []
+  },
+  "before_resize_fix": {
+    "model": "best-ecdf1d968141",
+    "imgsz": 640,
+    "photos": [
+      {
+        "id": "111857",
+        "detections_by_threshold": {
+          "0.1": [],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 640,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 640,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      },
+      {
+        "id": "114929",
+        "detections_by_threshold": {
+          "0.1": [],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 640,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 640,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      },
+      {
+        "id": "115014",
+        "detections_by_threshold": {
+          "0.1": [
+            "D20 0.188"
+          ],
+          "0.25": [],
+          "0.5": []
+        },
+        "resolution_check_conf_0.25": [
+          {
+            "imgsz": 640,
+            "view": "full photo",
+            "detections": []
+          },
+          {
+            "imgsz": 640,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1024,
+            "view": "full photo",
+            "detections": [
+              "D20 0.40"
+            ]
+          },
+          {
+            "imgsz": 1024,
+            "view": "lower half (road surface)",
+            "detections": []
+          },
+          {
+            "imgsz": 1280,
+            "view": "full photo",
+            "detections": [
+              "D20 0.36",
+              "D10 0.28"
+            ]
+          },
+          {
+            "imgsz": 1280,
+            "view": "lower half (road surface)",
+            "detections": []
+          }
+        ]
+      }
+    ]
   }
 }

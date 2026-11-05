@@ -25,6 +25,11 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 
 ## Log
 
+### 2026-11-06 — Resizing bug found and fixed (D-017)
+- WhatsApp copies of the student's photos did better than the originals, which exposed a resizing bug. `shrink_large_image` in `src/detection/inference.py` now area-averages photos over 2× the input size. Largest dataset image is 720 px, so dataset results cannot change.
+- Checked by uploading the 3 originals in the running app: cracked road 2 boxes at 0.25 (D20 0.39, 0.25); sound roads 0. These photos revealed the bug, so they are not independent evidence.
+- **Next action:** wait for the new photos (`docs/local_photo_guide.md`); use them first to measure the current model, then decide whether fine-tuning on local photos is needed.
+
 ### 2026-11-06 — Local photo collection planned (D-016)
 - Exploratory full-resolution tiles on the 3 local photos raised scores on the cracked road, but also put boxes on plain asphalt on all 3, so they were not added to the app. The test script was temporary.
 - Student agreed to take 20–30 photos: guide in `docs/local_photo_guide.md`, folders `data/local_pakistan/new_photos/{cracked,sound}/` (not committed). **Next action: wait for the photos, check them, choose test roads before labelling, set up the labelling tool, write the adoption rule.**
