@@ -1,0 +1,130 @@
+{
+  "split": "val",
+  "images": 2174,
+  "device": "cuda:0",
+  "started": "2026-11-06T03:44:59",
+  "models": {
+    "current": {
+      "precision": 0.5841,
+      "recall": 0.5316,
+      "mAP50": 0.5566,
+      "mAP50_95": 0.2759,
+      "per_class": {
+        "D00": {
+          "precision": 0.5861,
+          "recall": 0.6239,
+          "mAP50": 0.6187,
+          "mAP50_95": 0.3241
+        },
+        "D10": {
+          "precision": 0.5333,
+          "recall": 0.626,
+          "mAP50": 0.6179,
+          "mAP50_95": 0.3165
+        },
+        "D20": {
+          "precision": 0.6081,
+          "recall": 0.5646,
+          "mAP50": 0.5991,
+          "mAP50_95": 0.3157
+        },
+        "D40": {
+          "precision": 0.6089,
+          "recall": 0.3117,
+          "mAP50": 0.3909,
+          "mAP50_95": 0.1472
+        }
+      },
+      "n_predictions": 161343,
+      "n_targets": 3543,
+      "per_country": {
+        "China_MotorBike": {
+          "mAP50": 0.7753,
+          "mAP50_95": 0.3975,
+          "precision": 0.835,
+          "recall": 0.6654
+        },
+        "India": {
+          "mAP50": 0.2527,
+          "mAP50_95": 0.1046,
+          "precision": 0.3272,
+          "recall": 0.2714
+        },
+        "United_States": {
+          "mAP50": 0.4762,
+          "mAP50_95": 0.2608,
+          "precision": 0.4692,
+          "recall": 0.4281
+        }
+      },
+      "seconds": 268,
+      "ms_per_image": 123.3,
+      "weights": "models\\detector\\best.pt",
+      "sha256_12": "ecdf1d968141",
+      "imgsz": 640,
+      "images_without_damage": 616,
+      "share_of_those_with_box_at_app_conf": 0.0666
+    },
+    "candidate": {
+      "precision": 0.3849,
+      "recall": 0.3544,
+      "mAP50": 0.3049,
+      "mAP50_95": 0.1147,
+      "per_class": {
+        "D00": {
+          "precision": 0.4034,
+          "recall": 0.4912,
+          "mAP50": 0.4115,
+          "mAP50_95": 0.1882
+        },
+        "D10": {
+          "precision": 0.3099,
+          "recall": 0.3573,
+          "mAP50": 0.2694,
+          "mAP50_95": 0.1019
+        },
+        "D20": {
+          "precision": 0.3312,
+          "recall": 0.4254,
+          "mAP50": 0.319,
+          "mAP50_95": 0.0954
+        },
+        "D40": {
+          "precision": 0.4951,
+          "recall": 0.1437,
+          "mAP50": 0.2196,
+          "mAP50_95": 0.0734
+        }
+      },
+      "n_predictions": 203404,
+      "n_targets": 3543,
+      "per_country": {
+        "China_MotorBike": {
+          "mAP50": 0.2777,
+          "mAP50_95": 0.0978,
+          "precision": 0.418,
+          "recall": 0.29
+        },
+        "India": {
+          "mAP50": 0.1651,
+          "mAP50_95": 0.0495,
+          "precision": 0.2571,
+          "recall": 0.2307
+        },
+        "United_States": {
+          "mAP50": 0.3434,
+          "mAP50_95": 0.1487,
+          "precision": 0.3075,
+          "recall": 0.4126
+        }
+      },
+      "seconds": 594,
+      "ms_per_image": 273.3,
+      "weights": "models\\detector\\best.pt",
+      "sha256_12": "ecdf1d968141",
+      "imgsz": 1280,
+      "images_without_damage": 616,
+      "share_of_those_with_box_at_app_conf": 0.0487
+    }
+  }
+}

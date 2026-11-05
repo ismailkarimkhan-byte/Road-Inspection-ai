@@ -25,6 +25,10 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 
 ## Log
 
+### 2026-11-06 — 1280 px option tested and rejected (D-015)
+- The student's upload of the 3 local photos gave "no damage"; reproduced with the app's code at conf 0.25 (not a bug). Two roads have no clear cracks; the cracked road is a real miss.
+- Rule fixed first. Validation, deployed model: 640 px mAP50 0.557, mAP50–95 0.276; 1280 px 0.305, 0.115. Condition 1 failed (allowed drop 0.10), condition 2 passed (6.7 % → 4.9 %). **Setting not added**; the app is unchanged. Results: `docs/report/data/high_detail_val.json`.
+
 ### 2026-11-05 — Fine-tuning finished; validation comparison (D-014)
 - Run `finetune_640_e10`: 10 epochs, 640 px, CPU, about 15 h, no interruptions. Ultralytics validation of best.pt: mAP50 0.566, mAP50–95 0.289.
 - `scripts/compare_models.py` (validation only, `map_eval`): current 0.5131 / 0.2544 at 512 px; candidate 0.5566 / 0.2759 at 640 px. Gain 0.0215 meets the rule. Results: `docs/report/data/finetune_val.json`.

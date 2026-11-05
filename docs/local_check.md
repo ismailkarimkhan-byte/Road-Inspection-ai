@@ -55,6 +55,12 @@ Interpretation:
 - Cropping to the road surface no longer helps, although it did for the previous model. The effect of size and framing is **inconsistent**.
 - The possible false alarm on the market road no longer appears. One photo cannot show whether this is a real improvement.
 
+## A 1280 px option was tested and rejected (D-015)
+
+On these 3 photos, 1280 px found the cracks at conf ≥ 0.25 with no false alarms. Under a rule fixed in advance, it was then tested on the 2,174 validation images: mAP@50 fell from 0.557 to 0.305 (allowed drop: 0.10), so it was **not added to the app**. The dataset images are much smaller than phone photos, so this does not settle how 1280 px behaves on phone photos, but 3 unannotated photos cannot justify the option.
+
+For now, the app's confidence slider can be lowered. At 0.15 the cracked road shows D20 0.19 and the other two photos stay clean, but a lower threshold can bring more false alarms on other photos.
+
 ## Conclusion
 
 The local photos repeat the pattern seen on the Indian dashcam test images:

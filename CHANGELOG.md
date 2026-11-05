@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added — 2026-11-06
+- Tested an optional 1280 px mode for phone photos under a pre-registered rule (D-015). Rejected: validation mAP@50 0.557 → 0.305. `--out` option on `scripts/compare_models.py`; result recorded in the report, slide notes and `docs/local_check.md`.
+
 ## [v1.1] — 2026-11-06
 
 Detector fine-tuned at 640 px and deployed as `best-ecdf1d968141` under the pre-registered rule D-014 (val mAP50-95 0.254 → 0.276; test mAP50 0.502 → 0.540, mAP50-95 0.245 → 0.273). India did not clearly improve; the cracked local road is still missed at conf 0.25.

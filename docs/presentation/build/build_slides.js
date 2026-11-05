@@ -18,6 +18,7 @@ const RUN = "finetune_640_e10";                       // stage 2: 640 px (deploy
 const DET = J("models", "detector", "runs", RUN, "test_evaluation.json");
 const BASE_DET = J("models", "detector", "runs", BASE_RUN, "test_evaluation.json");
 const COMPARE = J("docs", "report", "data", "finetune_val.json");
+const HIGH = J("docs", "report", "data", "high_detail_val.json");
 const BENCH = J("models", "detector", "inference_benchmark.json");
 const SUM = J("data", "processed", "rdd_combined_v1", "summary.json");
 const svmDirs = fs.readdirSync(P("models", "hog_svm"));
@@ -326,6 +327,8 @@ TXT(s, [
 ], { x: 0.5, y: 3.4, w: 9.0, h: 1.6, fontSize: 15, paraSpaceAfter: 8, objectName: "local check notes" });
 s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not shown because they contain people "
   + "and a number plate. Running the model on a larger image sometimes found the cracks, but not consistently. "
+  + "A 1,280 px option was rejected under a rule fixed in advance, because validation mAP@50 fell from "
+  + `${f3(HIGH.models.current.mAP50)} to ${f3(HIGH.models.candidate.mAP50)}. `
   + "Fine-tuning at 640 px did not remove this weakness, so the most likely remedy is local, annotated training data.");
 
 // ============================================================================= 12c. Enhancement experiment

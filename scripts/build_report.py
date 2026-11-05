@@ -60,6 +60,7 @@ TEST_EVAL = DET_RUN / "test_evaluation.json"
 DET = jload(TEST_EVAL) if TEST_EVAL.is_file() else None
 BASE_DET = jload(BASE_RUN / "test_evaluation.json")
 COMPARE = jload(ROOT / "docs" / "report" / "data" / "finetune_val.json")
+HIGH = jload(ROOT / "docs" / "report" / "data" / "high_detail_val.json")
 BENCH_PATH = ROOT / "models" / "detector" / "inference_benchmark.json"
 BENCH = jload(BENCH_PATH) if BENCH_PATH.is_file() else None
 BASE_BENCH = jload(BASE_RUN / "inference_benchmark.json")
@@ -855,7 +856,12 @@ if LOCAL:
       f"{_fmt(rc.get((1024, 'full photo'), []))} and a 1,280-pixel input gave {_fmt(rc.get((1280, 'full photo'), []))}, "
       f"but cropping to the road surface gave {_fmt(rc.get((LOCAL['imgsz'], 'lower half (road surface)'), []))}, where "
       f"the first-stage model had given {_fmt(prev_rc.get((512, 'lower half (road surface)'), []))}. The effect of "
-      "input size therefore remains inconsistent. The local photographs show the same weakness as the Indian dashcam "
+      "input size therefore remains inconsistent. A 1,280-pixel option was considered for the application, under a "
+      "rule fixed in advance. It was rejected because validation mAP@50 fell from "
+      f"{HIGH['models']['current']['mAP50']:.3f} to {HIGH['models']['candidate']['mAP50']:.3f}, far more than the "
+      "allowed 0.10. The validation images are much smaller than phone photographs, so this does not settle how that "
+      "size behaves on phone photographs, but three unannotated photographs cannot justify the option. The local "
+      "photographs show the same weakness as the Indian dashcam "
       "images: visible but thin cracks in wide views are missed. Fine-tuning at a moderately higher resolution did "
       "not remove this weakness, so local, annotated training images are the most likely remedy.")
 else:
