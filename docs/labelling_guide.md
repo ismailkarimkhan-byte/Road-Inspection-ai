@@ -2,6 +2,8 @@
 
 **Who labels:** the student. Labels are the "correct answers" the model is scored against, so they must be your own judgement. The tool shows no model suggestions, so the model cannot influence them. You are not an engineer, so label only damage you can clearly see.
 
+**These 26 photos (One Unit, Bahawalpur, 10 Nov 2026) are a test set only (D-019).** The model is scored on them and never trained on them.
+
 **Time:** about 1–2 hours for 26 photos. You can stop at any time with Esc: the tool saves your work and reopens at the first unlabelled photo.
 
 ## Start the tool

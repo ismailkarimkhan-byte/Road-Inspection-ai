@@ -2,7 +2,14 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
-## D-018 — Local test protocol, fixed before any label or model result (2026-11-10, Implemented: rules recorded)
+## D-019 — All 26 One Unit photos become a test-only set (2026-11-10, Implemented; amends D-018 before any label or model result)
+The student reports that all 26 photos were taken around One Unit, Bahawalpur. Splitting one area into training and test groups would leave the test roads next to, or the same as, the training roads, so items 1, 2 and 5 of D-018 are replaced:
+- **All 26 photos are a test set only.** The deployed model has never seen them, and they were not used to find or fix anything.
+- **They are never used for training or for choosing settings.** If local fine-tuning is tried later, it must use photos from other areas of Bahawalpur, and this set is evaluated once per candidate model.
+- Items 3 (labels by the student, no model suggestions) and 4 (measurements) of D-018 stand.
+- **Limitation, to be reported:** one area, one afternoon, one phone, so the score describes this area and these conditions only.
+
+## D-018 — Local test protocol, fixed before any label or model result (2026-11-10, Partly superseded by D-019)
 Data: 26 new photos taken by the student on 10 Nov 2026 (17 in `cracked/`, 9 in `sound/`; all 3072 × 4080 originals). The model has not been run on them, and they have not been labelled.
 1. **Groups:** photos are grouped by location. The groups are confirmed by the student before the split is made. Near-duplicate shots always stay in one group.
 2. **Split:** whole groups go to test, chosen at random with seed 20261110, until the test set has ≥ 40 % of the photos, including ≥ 4 photos with labelled damage and ≥ 3 without. The split is saved before labelling ends and before the model sees any test photo. The 3 photos from 3 November are training-only, because they were used to find the bug in D-017.
