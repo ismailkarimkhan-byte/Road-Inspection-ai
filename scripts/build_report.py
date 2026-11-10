@@ -90,6 +90,7 @@ def _india_empty_share() -> float:
 INDIA_EMPTY = _india_empty_share()
 LOCAL_PATH = ROOT / "docs" / "report" / "data" / "local_check_summary.json"
 LOCAL = jload(LOCAL_PATH) if LOCAL_PATH.is_file() else None
+OU = jload(ROOT / "docs" / "report" / "data" / "one_unit_check.json")
 ENH_PATH = ROOT / "docs" / "report" / "data" / "enhancement_val.json"
 ENH = jload(ENH_PATH) if ENH_PATH.is_file() else None
 
@@ -143,6 +144,7 @@ TAB_ALIASES = {
     "india_labels": "Labels found in the India annotations.", "remote_scan": "Remote scan of candidate countries.",
     "train_cfg": "Detector training configuration (from each run's args.yaml).",
     "det_stages": "First-stage and final detector on the same test split.",
+    "one_unit": "Deployed detector on 26 new photographs from One Unit, Bahawalpur (confidence ≥ 0.25).",
     "svm_results": "HOG + SVM test results (5-way patch classification).",
     "svm_country": "HOG + SVM per-country test F1 (classes with small support are unreliable).",
     "det_class": "YOLO11n test results per class (2,172 test images).",
@@ -351,7 +353,10 @@ if DET:
       "the subset closest to Pakistani conditions, which fine-tuning did not clearly improve. Potholes were most "
       "often missed. A qualitative check on three "
       "photographs of Bahawalpur roads exposed an image-resizing defect, now fixed; the system then flagged the cracked "
-      "road and raised no false alarms on the two sound roads, although three photographs are not proof. A "
+      "road and raised no false alarms on the two sound roads. On 26 further photographs from One Unit, Bahawalpur, "
+      f"taken after the fix and never used for development, it flagged {OU['cracked_photos_flagged'][0]} of "
+      f"{OU['cracked_photos_flagged'][1]} photographs the student had sorted as damaged and placed boxes on "
+      f"{OU['sound_photos_with_a_box'][0]} of {OU['sound_photos_with_a_box'][1]} sound ones. A "
       "Streamlit application detects, counts and records damage with traceable model versions and reports. "
       "Performance on Pakistani roads remains unvalidated, and the system provides screening support, not "
       "engineering assessment.")
@@ -868,7 +873,32 @@ if LOCAL:
 else:
     PENDING_NOTE("Local photographs not analysed (docs/report/data/local_check_summary.json missing).")
 
-H("10.6 Discussion", 2)
+H("10.6 New local test: 26 photographs from One Unit, Bahawalpur", 2)
+fc, sc = OU["cracked_photos_flagged"], OU["sound_photos_with_a_box"]
+ou = {p["file"][13:19]: p for p in OU["photos"]}
+P("To test the correction on photographs that played no part in developing it, the student took 26 new photographs "
+  "around One Unit, Bahawalpur, on 10 November 2026, four days after the fix. Before the model was run, the student "
+  "sorted them into two folders: damaged road (17) and sound road (9). Because all 26 come from one area, they were "
+  "not split for training; they are a test set only, and no setting was chosen using them. The deployed application "
+  "model was run on them once, at its default threshold of 0.25. The student's folder is the answer for each "
+  "photograph, so this measures whether damage is noticed in a photograph, not whether every crack is boxed.")
+TABLE(["Student's folder", "Photographs", "With at least one box", "Result"],
+      [["Damaged road", fc[1], fc[0], f"{fc[0]} of {fc[1]} flagged"],
+       ["Sound road", sc[1], sc[0], f"{sc[1] - sc[0]} of {sc[1]} left clean"]],
+      "Deployed detector on 26 new photographs from One Unit, Bahawalpur (confidence ≥ 0.25).", [4.4, 3, 4, 4.6])
+P("Every box was inspected by eye. On the damaged roads, most boxes lie on the visible cracking, often with "
+  "confidence between 0.6 and 0.85. Almost all are alligator-crack boxes (D20) covering a cracked area. The mistakes "
+  "were: one narrow residential lane with potholes was missed; two small transverse-crack boxes were placed on a dark "
+  "patch of a sound road; and a broken patch where material is missing was found but called alligator cracking "
+  "rather than a pothole, so potholes remain the weakest class. Two photographs in the damaged folder show little "
+  "clear damage to the author; if they are counted as sound, the result becomes "
+  f"{fc[0] - 2} of {fc[1] - 2} damaged photographs flagged and {sc[0] + 2} of {sc[1] + 2} sound ones with a box.")
+P("This is the first measurement on Pakistani roads that the model and its development never saw, and it is "
+  "encouraging. It is also narrow: one area, one afternoon in daylight, one phone, 26 photographs, close and "
+  "medium-distance views, and whole-photograph judgements rather than box-level labels. It does not show how the "
+  "system performs across Bahawalpur, at other times, or on wide dashcam-style views like the Indian test images.")
+
+H("10.7 Discussion", 2)
 if DET:
     o, pcn = DET["overall"], DET["per_country"]
     P("The three approaches answer different questions and must be compared by what they can do, not by their "
@@ -892,11 +922,12 @@ if DET:
       "damage with a different extent from the annotator's, so they understate how often the model draws attention "
       "to genuinely damaged areas. Both effects are acknowledged rather than corrected, because correcting them would "
       "require re-annotating data.")
-    P("For use on Pakistani roads, the evidence is limited. The student's three Bahawalpur photographs now give "
-      "sensible results, but they are too few and were used to find the resizing defect. On Indian dashcam images, the "
-      "closest labelled data, the detector still misses much of the damage. It is unreliable for potholes and for "
-      "dashcam-style images, and its real performance in Pakistan is unmeasured. A properly collected and annotated "
-      "local test set is the most valuable next step.")
+    P("For use on Pakistani roads, the evidence is encouraging but narrow. On 26 new photographs from One Unit, "
+      f"Bahawalpur, the detector noticed damage in {OU['cracked_photos_flagged'][0]} of {OU['cracked_photos_flagged'][1]} "
+      f"damaged-road photographs and stayed clean on {OU['sound_photos_with_a_box'][1] - OU['sound_photos_with_a_box'][0]} "
+      f"of {OU['sound_photos_with_a_box'][1]} sound ones. On Indian dashcam images, the closest labelled data, it still "
+      "misses much of the damage, and it remains unreliable for potholes. A larger, box-annotated test set from several "
+      "areas and times of day is the most valuable next step.")
 else:
     PENDING_NOTE("Discussion pending detector results.")
 
@@ -907,8 +938,9 @@ TABLE(["Limitation", "Explanation"], [[k, v] for k, v in LIMITATIONS], "Engineer
       "application and in every report.", [4.5, 11.5])
 P("Further limitations of this study:")
 BUL(["**Data domain.** Training and test data come from India, China and the United States. Cameras, road types, "
-     "lighting and traffic in Pakistan may differ. Only three local photographs were checked, qualitatively "
-     "(Section 10.5), and no annotated Pakistani test set was available.",
+     "lighting and traffic in Pakistan may differ. Locally, three photographs were checked qualitatively "
+     "(Section 10.5) and 26 photographs from one area were scored at whole-photograph level against the student's "
+     "own sorting (Section 10.6); no box-annotated Pakistani test set was available.",
      "**Residual similarity.** Same-route images were grouped, but some overlap between training and test "
      "locations remains (Section 5.4).",
      "**Label quality.** Boxes are coarse and some are loose; unannotated damage may exist.",
@@ -935,12 +967,15 @@ if DET:
          "modest hardware, whose thermal limits were measured and documented.",
          "**A traceable application**: every inspection records the exact model version and settings, AI output is "
          "kept separate from human notes, and every result carries the same limitation statements.",
+         f"**A first local measurement**: on 26 unseen photographs from One Unit, Bahawalpur, damage was noticed in "
+         f"{OU['cracked_photos_flagged'][0]} of {OU['cracked_photos_flagged'][1]} damaged-road photographs, after a "
+         "resizing defect found through local testing was fixed.",
          "**Honest evaluation**: per-class, per-country and error-level results show where the system works "
          f"(close-up crack images) and where it does not (Indian dashcam images, mAP@50 {pcn['India']['mAP50']:.2f}; "
          "potholes)."])
     P("Future work, in order of expected value:")
-    BUL(["**Collect and annotate a Pakistani test set**, with documented provenance and permission, to measure "
-         "real local performance, including whether the resizing correction holds on new photographs.",
+    BUL(["**Extend the local test set** to several areas of Bahawalpur and other times of day, with box-level "
+         "labels and documented permission, to measure local performance more widely than one area.",
          f"**Train with a larger input size or model** on adequate hardware, to improve small and distant potholes; {FT_ARGS['imgsz']} pixels helped overall but not clearly on Indian images.",
          "**Train for more epochs**, since validation mAP@50 was still rising at the last fine-tuning epoch.",
          "**Reduce false alarms on road markings**, for example with more training examples of markings.",

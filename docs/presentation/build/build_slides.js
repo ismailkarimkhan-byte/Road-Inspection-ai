@@ -303,7 +303,7 @@ TXT(s, [
   { text: "Dashcam damage is small and far away", options: { bullet: true, breakLine: true } },
   { text: `India: ${EA.per_country.India.D40.fn} of ${EA.per_country.India.D40.tp + EA.per_country.India.D40.fn} potholes missed at 0.25`,
     options: { bullet: true, breakLine: true } },
-  { text: "Real performance on Pakistani roads is unknown", options: { bullet: true, bold: true } },
+  { text: "Pakistan: only one area tested so far (One Unit)", options: { bullet: true, bold: true } },
 ], { x: 6.0, y: 1.3, w: 3.5, h: 3.6, fontSize: 15, paraSpaceAfter: 10, objectName: "country notes" });
 s.addNotes("The key result for this project's setting. Likely causes: viewpoint, input size, pothole-heavy class "
   + "mix and many images without damage. These were not separately tested.");
@@ -331,6 +331,21 @@ s.addNotes("Photos taken by me on 3 November 2026 in Bahawalpur. They are not sh
   + "cracks. The app now shrinks large photos properly. Dataset images are small, so test scores did not change. "
   + `A 1,280 px option was also rejected under a rule fixed in advance (validation mAP@50 ${f3(HIGH.models.current.mAP50)} → ${f3(HIGH.models.candidate.mAP50)}). `
   + "New annotated local photos are still needed to measure real performance.");
+
+// ============================================================================= 12b2. One Unit test
+const OU = J("docs", "report", "data", "one_unit_check.json");
+s = content("New test: 26 photos from One Unit, Bahawalpur", "Methods and results");
+STAT(s, 0.5, 1.3, 3.0, `${OU.cracked_photos_flagged[0]} of ${OU.cracked_photos_flagged[1]}`, "damaged-road photos flagged at 0.25", "one unit flagged stat");
+STAT(s, 0.5, 2.9, 3.0, `${OU.sound_photos_with_a_box[1] - OU.sound_photos_with_a_box[0]} of ${OU.sound_photos_with_a_box[1]}`, "sound-road photos left clean", "one unit clean stat");
+TXT(s, [
+  { text: "Taken after the fix; the model never saw them; nothing was tuned on them", options: { bullet: true, breakLine: true } },
+  { text: "Boxes checked by eye: mostly on the real cracking", options: { bullet: true, breakLine: true } },
+  { text: "Mistakes: a pothole lane missed, a dark patch flagged, a pothole called alligator cracking", options: { bullet: true, breakLine: true } },
+  { text: "Limits: one area, one afternoon, whole-photo scoring", options: { bullet: true, italic: true } },
+], { x: 3.9, y: 1.3, w: 5.6, h: 3.7, fontSize: 15, paraSpaceAfter: 10, objectName: "one unit notes" });
+s.addNotes("I sorted the 26 photos into damaged and sound before the model saw them, and that sorting is the answer key. "
+  + "This is the first test on Pakistani roads that played no part in development. It is encouraging but narrow: "
+  + "one area and one afternoon, and it measures whether damage is noticed in a photo, not every crack.");
 
 // ============================================================================= 12c. Enhancement experiment
 const ENH = J("docs", "report", "data", "enhancement_val.json");
@@ -401,7 +416,7 @@ s.addNotes("Follow docs/demo_script.md. Warm the model up before presenting. Fal
 // ============================================================================= 15. Limitations
 s = content("Limitations and ethics", "Demo and conclusion");
 const lims = [
-  ["Not validated in Pakistan", "No local test data"],
+  ["Tested in one local area", "26 photos, One Unit; whole-photo scores"],
   ["No size, severity, age or safety", "One photo cannot give these"],
   ["Confidence ≠ probability", "Scores are not calibrated"],
   ["Licences", "RDD2022 CC BY 4.0; US images Street View; YOLO AGPL-3.0"],
@@ -421,8 +436,9 @@ s = pres.addSlide({ masterName: "DARK", sectionTitle: "Demo and conclusion" });
 s.addText("Conclusion and next steps", { placeholder: "title" });
 s.addText([
   { text: `A tested system covering all four subjects; detector test mAP@50 = ${f2(O.mAP50)}`, options: { bullet: true, breakLine: true } },
+  { text: `Local test: ${OU.cracked_photos_flagged[0]} of ${OU.cracked_photos_flagged[1]} damaged-road photos flagged at One Unit, Bahawalpur`, options: { bullet: true, breakLine: true } },
   { text: "Honest evaluation: works on close-up cracks, weak on dashcam potholes", options: { bullet: true, breakLine: true } },
-  { text: "Next: collect and label a Pakistani test set · larger input size · more epochs", options: { bullet: true } },
+  { text: "Next: test more areas with box labels · more potholes · larger input size", options: { bullet: true } },
 ], { placeholder: "body" });
 s.addNotes("Thank the audience and invite questions.");
 

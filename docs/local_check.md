@@ -51,4 +51,18 @@ WhatsApp copies of the same photos (963 × 1280) did better than the originals: 
 
 The three photos now give sensible results, **but they are not proof**: they are how the bug was found, and they have no annotated boxes. New photos are needed to measure real performance on local roads (`docs/local_photo_guide.md`). Three photos cannot measure accuracy.
 
+## New test: 26 photos from One Unit, Bahawalpur (10 Nov 2026, D-019)
+
+Taken after the fix and never used for development. The student sorted them into `cracked` (17) and `sound` (9) before the model saw them, and that folder is the answer. The deployed model was run once at conf 0.25 (`scripts/one_unit_check.py`, `docs/report/data/one_unit_check.json`).
+
+| Folder | Photos | With ≥ 1 box |
+|---|---|---|
+| cracked | 17 | **16** |
+| sound | 9 | **1** |
+
+- Boxes checked by eye: mostly on the visible cracking, often 0.6–0.85, nearly all D20.
+- Mistakes: lane with potholes (104250) missed; dark patch on a sound road (104149) flagged as D10; broken patch with missing surface (104300) called D20, not D40.
+- The two 103411 "cracked" photos show little clear damage; counted as sound, the result is 14/15 and 3/11.
+- Limits: one area, one afternoon, one phone, whole-photo scoring, no box labels.
+
 Reproduce: `scripts/analyse_local_photos.py`, then `scripts/local_resolution_check.py`. The summary without images or metadata is in `docs/report/data/local_check_summary.json`.
