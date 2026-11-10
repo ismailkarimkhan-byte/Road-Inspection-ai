@@ -1,0 +1,235 @@
+{
+  "model": "best-ecdf1d968141",
+  "device": "cuda:0",
+  "confidence_threshold": 0.25,
+  "measured": "2026-11-10T20:24:07",
+  "note": "One Unit, Bahawalpur, 10 Nov 2026, 26 student photos (D-019). Answer = the student's folder, chosen before the model saw the photos. Photo-level only; no box labels yet.",
+  "cracked_photos_flagged": [
+    16,
+    17
+  ],
+  "sound_photos_with_a_box": [
+    1,
+    9
+  ],
+  "photos": [
+    {
+      "file": "PXL_20261110_102921666.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.79"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.18"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103004635.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.45"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103021016.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.75"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.13"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103117120.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.85",
+        "D20 0.34"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103137524.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.26"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.24"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103148567.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.39"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.12"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103215937.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.55"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103219376.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.68"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.17"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103252083.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.28"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103255333.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.34"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103323325.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.73"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.12"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103411124.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.37"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D00 0.23",
+        "D20 0.11"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103411752.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.31",
+        "D00 0.26"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.21"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103422447.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103423784.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103612040.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103709671.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103711639.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103717783.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103839358.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.57",
+        "D20 0.37"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_103918555.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.77",
+        "D20 0.63"
+      ],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.17"
+      ]
+    },
+    {
+      "file": "PXL_20261110_103951075.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_104103843.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_104149027.jpg",
+      "folder": "sound",
+      "boxes_at_app_conf": [
+        "D10 0.32",
+        "D10 0.26"
+      ],
+      "boxes_0.10_to_app_conf": []
+    },
+    {
+      "file": "PXL_20261110_104250310.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [],
+      "boxes_0.10_to_app_conf": [
+        "D20 0.22",
+        "D00 0.13",
+        "D20 0.11"
+      ]
+    },
+    {
+      "file": "PXL_20261110_104300222.jpg",
+      "folder": "cracked",
+      "boxes_at_app_conf": [
+        "D20 0.78"
+      ],
+      "boxes_0.10_to_app_conf": []
+    }
+  ]
+}

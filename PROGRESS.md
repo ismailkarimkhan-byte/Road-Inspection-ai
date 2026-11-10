@@ -30,7 +30,8 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 - `scripts/label_photos.py` (Tk desktop tool, no model suggestions) with `src/data/local_labels.py`; 4 tests incl. real mouse events. `docs/labelling_guide.md`.
 - Test protocol and adoption rule recorded before any label or model result (D-018). The model has not been run on the new photos.
 - Student: all 26 photos are from One Unit, Bahawalpur, so they become a **test-only set** (D-019); no split is needed.
-- **Next action:** student labels all 26 (`docs/labelling_guide.md`) → measure the deployed model on them once.
+- Deployed model run once on all 26 (`scripts/one_unit_check.py`, `docs/report/data/one_unit_check.json`), scored against the student's folders (chosen before the model saw the photos): **cracked photos flagged 16/17, sound photos with a box 1/9** at conf 0.25. Boxes checked by eye: mostly on real damage. Caveats: the two 103411 "cracked" photos show little clear damage (boxes uncertain); 104149 false alarm on a dark patch; 104300 broken surface/pothole labelled D20, not D40; 104250 lane with potholes missed. Photo-level only.
+- **Next action:** add to report and slides; box labels (`scripts/label_photos.py`) are optional, for box-level scores.
 
 ### 2026-11-06 — Resizing bug found and fixed (D-017)
 - WhatsApp copies of the student's photos did better than the originals, which exposed a resizing bug. `shrink_large_image` in `src/detection/inference.py` now area-averages photos over 2× the input size. Largest dataset image is 720 px, so dataset results cannot change.
