@@ -25,6 +25,11 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 
 ## Log
 
+### 2026-11-10 — Subject presentations (DIP, ML, DL)
+- Three new decks in `docs/presentation/subjects/` (Digital Image Processing 12 slides, Machine Learning 14, Deep Learning 15, with speaker notes) and a Word presenter's guide for each (slide images, what to say, likely questions with answers, key numbers, limits).
+- Built from result files by `docs/presentation/build/build_subject_slides.js` and `scripts/build_subject_guides.py`; new figures by `scripts/make_subject_figures.py` (RDD2022 and synthetic images only; no local photos). Decks validated; every slide and guide page checked by eye. No existing file changed.
+- Rebuild: run the slide script (same `NODE_PATH`/`PPTX_SKILL_DIR` as the main deck), then the guide script (needs PowerPoint to export slide images).
+
 ### 2026-11-10 — New local photos received; labelling tool; test protocol (D-018)
 - 26 original photos (17 `cracked/`, 9 `sound/`), all sharp, daylight, 3072 × 4080; taken within 15 minutes, so several share a location. No `roads.txt`; location groups proposed from the photos, awaiting the student's confirmation.
 - `scripts/label_photos.py` (Tk desktop tool, no model suggestions) with `src/data/local_labels.py`; 4 tests incl. real mouse events. `docs/labelling_guide.md`.
