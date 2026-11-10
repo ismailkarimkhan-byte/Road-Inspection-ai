@@ -249,7 +249,11 @@ def build(stem: str, spec: dict) -> Path:
         sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
         doc.add_paragraph(spec["intro"])
         doc.add_heading("How to use this guide", 1)
-        for line in ("Each slide is shown with what to say about it. The same text is in the presentation's speaker notes.",
+        for line in ("Animations: pictures, charts, tables and big numbers fade in by themselves when a slide opens. Numbered "
+                     "cards and bullet points appear one per click (mouse click, Space, Enter or the right arrow key), so "
+                     "you can explain each point before showing the next. When everything on a slide is showing, the next "
+                     "click moves to the next slide.",
+                     "Each slide is shown with what to say about it. The same text is in the presentation's speaker notes.",
                      "Speak in your own words; the notes are a guide, not a script to read aloud.",
                      "Allow about one minute per slide: the presentation takes roughly "
                      f"{len(images)}–{len(images) + 3} minutes, plus questions.",

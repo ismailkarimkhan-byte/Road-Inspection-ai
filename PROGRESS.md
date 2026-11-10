@@ -28,7 +28,8 @@ Tests: `pytest` → 212 passed; `pytest -m smoke` → 7 passed.
 ### 2026-11-10 — Subject presentations (DIP, ML, DL)
 - Three new decks in `docs/presentation/subjects/` (Digital Image Processing 12 slides, Machine Learning 14, Deep Learning 15, with speaker notes) and a Word presenter's guide for each (slide images, what to say, likely questions with answers, key numbers, limits).
 - Built from result files by `docs/presentation/build/build_subject_slides.js` and `scripts/build_subject_guides.py`; new figures by `scripts/make_subject_figures.py` (RDD2022 and synthetic images only; no local photos). Decks validated; every slide and guide page checked by eye. No existing file changed.
-- Rebuild: run the slide script (same `NODE_PATH`/`PPTX_SKILL_DIR` as the main deck), then the guide script (needs PowerPoint to export slide images).
+- Animations added (`scripts/animate_subject_decks.py`, 3 tests): fade transition on every slide; pictures, charts, tables, numbers and overview steps fade in automatically; cards fade in and bullets wipe in one per click (DIP 17 automatic + 32 click steps, ML 23 + 34, DL 23 + 41). Read back through PowerPoint and played in a slideshow; also seen playing in WPS Office, which the student uses.
+- Rebuild order: slide script (same `NODE_PATH`/`PPTX_SKILL_DIR` as the main deck) → `scripts/animate_subject_decks.py` → `scripts/build_subject_guides.py` (needs PowerPoint to export slide images).
 
 ### 2026-11-10 — New local photos received; labelling tool; test protocol (D-018)
 - 26 original photos (17 `cracked/`, 9 `sound/`), all sharp, daylight, 3072 × 4080; taken within 15 minutes, so several share a location. No `roads.txt`; location groups proposed from the photos, awaiting the student's confirmation.
