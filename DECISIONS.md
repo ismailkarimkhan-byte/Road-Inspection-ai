@@ -2,6 +2,14 @@
 
 Each entry: date, decision, reason, status (Proposed / Approved / Superseded).
 
+## D-018 — Local test protocol, fixed before any label or model result (2026-11-10, Implemented: rules recorded)
+Data: 26 new photos taken by the student on 10 Nov 2026 (17 in `cracked/`, 9 in `sound/`; all 3072 × 4080 originals). The model has not been run on them, and they have not been labelled.
+1. **Groups:** photos are grouped by location. The groups are confirmed by the student before the split is made. Near-duplicate shots always stay in one group.
+2. **Split:** whole groups go to test, chosen at random with seed 20261110, until the test set has ≥ 40 % of the photos, including ≥ 4 photos with labelled damage and ≥ 3 without. The split is saved before labelling ends and before the model sees any test photo. The 3 photos from 3 November are training-only, because they were used to find the bug in D-017.
+3. **Labels:** made by the student with `scripts/label_photos.py`, which shows no model suggestions. The folder name is ignored, and the labels decide whether a photo is damaged.
+4. **Measurement:** the deployed model at conf 0.25, as in the app, reports on the test photos (a) photo-level detection, meaning the share of damaged photos with ≥ 1 box; (b) photo-level false alarms, meaning the share of undamaged photos with ≥ 1 box; (c) box recall and precision at IoU ≥ 0.5 with the same class, and class-agnostic at IoU ≥ 0.3; and (d) mAP@50. All are reported with raw counts. With so few photos they are rough, and they are not a basis for any claim beyond "measured on N local photos".
+5. **Fine-tuning on the local training photos** (if it is done) is adopted only if, on the same test photos, photo-level detection improves, photo-level false alarms do not increase, and RDD validation mAP50–95 falls by no more than 0.01. The test photos are evaluated once per candidate model.
+
 ## D-017 — Area-average large photos before detection (2026-11-06, Implemented)
 WhatsApp copies of the local photos were detected better than the originals. Cause: the library shrank 4,080-px photos to the input size in one bilinear step, which can erase thin cracks. `YoloDetector.predict` now area-averages any image with a side over 2× the input size down to the input size and maps the boxes back. No adoption rule was needed, because the largest dataset image is 720 px and is never changed, so validation and test results cannot change. Checked on the 3 local photos in the running app: cracked road D20 0.39 and 0.25 at conf 0.25; two sound roads none, even at 0.10. These photos revealed the bug, so they are **not independent evidence**. The new photos in D-016 are now used first to measure this; fine-tuning on them follows only if the score shows it is needed.
 
