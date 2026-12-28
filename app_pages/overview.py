@@ -6,8 +6,6 @@ from src.ui.resources import disclaimer, get_config, get_repo
 cfg = get_config()
 
 st.title("Intelligent Road Inspection and Damage Assessment")
-st.caption("DSCS-453 Artificial Neural Network & Deep Learning · The Islamia University of Bahawalpur · "
-           "Working title, pending instructor approval")
 
 st.markdown(
     "This application detects visible road-surface damage in photographs and records inspections. "
